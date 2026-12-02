@@ -1,0 +1,88 @@
+"""Pira (bridge): servera herêmî ya biçûk li 127.0.0.1:47321 ku pêveka Chrome daxistinan dişîne Daxînerê.
+
+Tenê ji vê komputerê (127.0.0.1) û tenê ji pêvekan (Origin: chrome-extension:// …) qebûl dike,
+da ku malperên din nikaribin bi dizî daxistinan bişînin.
+Herwiha dihêle ku tenê yek Daxîner vebe: ya duyem ji ya ewil re dibêje "xwe nîşan bide" û digire.
+"""
+import json
+import queue
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 47321
+VER = "1.1"
+inbox = queue.Queue()        # {"type": "add", ...} an {"type": "show"}
+
+
+def _ok_origin(o):
+    return (not o) or o.startswith(("chrome-extension://", "moz-extension://", "extension://"))
+
+
+class _H(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, obj):
+        b = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        o = self.headers.get("Origin", "")
+        if o and _ok_origin(o):
+            self.send_header("Access-Control-Allow-Origin", o)
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_OPTIONS(self):
+        o = self.headers.get("Origin", "")
+        if not _ok_origin(o):
+            self.send_response(403); self.send_header("Content-Length", "0"); self.end_headers(); return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", o)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_GET(self):
+        if not _ok_origin(self.headers.get("Origin", "")):
+            return self._send(403, {"ok": False})
+        if self.path.startswith("/ping"):
+            return self._send(200, {"ok": True, "app": "Daxiner", "ver": VER})
+        if self.path.startswith("/show"):
+            inbox.put({"type": "show"})
+            return self._send(200, {"ok": True})
+        self._send(404, {"ok": False})
+
+    def do_POST(self):
+        if not _ok_origin(self.headers.get("Origin", "")) or self.path != "/add":
+            return self._send(403, {"ok": False})
+        try:
+            n = min(int(self.headers.get("Content-Length", "0")), 200000)
+            d = json.loads(self.rfile.read(n).decode("utf-8"))
+            url = str(d.get("url", ""))
+            if not url.startswith(("http://", "https://")):
+                return self._send(400, {"ok": False, "error": "url"})
+            inbox.put({"type": "add", "url": url, "name": str(d.get("filename") or ""), "size": int(d.get("size") or -1),
+                       "referer": str(d.get("referrer") or ""), "cookie": str(d.get("cookie") or ""), "ask": bool(d.get("ask", True))})
+            self._send(200, {"ok": True})
+        except Exception as e:
+            self._send(400, {"ok": False, "error": str(e)})
+
+
+def start():
+    """Serverê dest pê dike. Eger Daxînerek din jixwe vekirî be, False vedigerîne (û wê pêş dixe)."""
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", PORT), _H)
+    except OSError:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/show", timeout=2).read()
+        except Exception:
+            pass
+        return False
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True, name="pira").start()
+    return True

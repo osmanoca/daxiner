@@ -11,9 +11,12 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 import motor
+import pira
+import ziman
+from ziman import L
 
 APP = "Daxîner"
-VER = "1.0"
+VER = "1.1"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
 EXTS = ("zip", "rar", "7z", "tar", "gz", "exe", "msi", "apk", "iso", "img", "mp4", "mkv", "avi", "mov", "webm", "mp3", "flac",
         "wav", "m4a", "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "jpg", "jpeg", "png", "gif", "bin", "dmg", "deb", "torrent")
@@ -33,7 +36,7 @@ def open_path(p):
         else:
             subprocess.Popen(["xdg-open", p])
     except Exception as e:
-        messagebox.showerror(APP, f"Nehat vekirin:\n{e}")
+        messagebox.showerror(APP, f"{L('Nehat vekirin:')}\n{e}")
 
 
 def show_in_folder(p):
@@ -54,7 +57,7 @@ def looks_like_download(t):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"{APP} — daxistina bilez")
+        self.title(f"{APP} — {L('daxistina bilez')}")
         self.geometry("1020x620")
         self.minsize(760, 440)
         self.configure(bg=BG)
@@ -64,6 +67,7 @@ class App(tk.Tk):
             pass
         self.store = motor.Store(appdata())
         self.cfg = self.store.cfg()
+        ziman.lang = self.cfg.get("lang", "ku") if self.cfg.get("lang") in ("ku", "tr", "en") else "ku"
         self.items = self.store.load()
         self.dirty = False
         self.last_clip = ""
@@ -99,20 +103,30 @@ class App(tk.Tk):
         st.configure("Horizontal.TProgressbar", troughcolor="#e6ebef", background=ACC, bordercolor="#e6ebef", lightcolor=ACC, darkcolor=ACC)
 
     def _build(self):
+        top = tk.Frame(self, bg=INK, padx=14, pady=6)
+        top.pack(fill="x")
+        tk.Label(top, text=f"⬇ {APP}", bg=INK, fg="white", font=("Segoe UI Semibold", 12)).pack(side="left")
+        tk.Label(top, text=L("daxistina bilez"), bg=INK, fg="#9fb3c2", font=("Segoe UI", 9)).pack(side="left", padx=(8, 0), pady=(3, 0))
+        for code, name in reversed(ziman.LANGS):
+            on = code == ziman.lang
+            tk.Button(top, text=name, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI Semibold" if on else "Segoe UI", 9),
+                      bg=(ACC if on else INK), fg=("white" if on else "#c9d6df"), activebackground="#2b4152", activeforeground="white",
+                      command=lambda c=code: self.set_lang(c)).pack(side="right", padx=(3, 0))
+        tk.Label(top, text="🌐", bg=INK, fg="#c9d6df").pack(side="right", padx=(0, 4))
         bar = tk.Frame(self, bg=BG, padx=12, pady=10)
         bar.pack(fill="x")
-        ttk.Button(bar, text="➕  Lînka nû", style="Acc.TButton", command=self.add_dialog).pack(side="left")
-        for txt, cmd in (("▶  Bidomîne", self.resume_sel), ("⏸  Rawestîne", self.pause_sel), ("🗑  Jê bibe", self.delete_sel),
-                         ("📂  Peldank", self.folder_sel), ("⏯  Hemûyan bidomîne", self.resume_all), ("⏹  Hemûyan rawestîne", self.pause_all)):
+        ttk.Button(bar, text=L("➕  Lînka nû"), style="Acc.TButton", command=self.add_dialog).pack(side="left")
+        for txt, cmd in ((L("▶  Bidomîne"), self.resume_sel), (L("⏸  Rawestîne"), self.pause_sel), (L("🗑  Jê bibe"), self.delete_sel),
+                         (L("📂  Peldank"), self.folder_sel), (L("⏯  Hemûyan bidomîne"), self.resume_all), (L("⏹  Hemûyan rawestîne"), self.pause_all)):
             ttk.Button(bar, text=txt, style="Tool.TButton", command=cmd).pack(side="left", padx=(8, 0))
-        ttk.Button(bar, text="⚙  Mîheng", style="Tool.TButton", command=self.settings).pack(side="right")
+        ttk.Button(bar, text=L("⚙  Mîheng"), style="Tool.TButton", command=self.settings).pack(side="right")
 
         mid = tk.Frame(self, bg=BG, padx=12)
         mid.pack(fill="both", expand=True)
         cols = ("nav", "mez", "pes", "lez", "mayi", "rews")
         self.tree = ttk.Treeview(mid, columns=cols, show="headings", selectmode="extended")
-        for c, t, w, a in (("nav", "Navê pelî", 330, "w"), ("mez", "Mezinahî", 90, "e"), ("pes", "Pêşveçûn", 120, "center"),
-                           ("lez", "Lez", 100, "e"), ("mayi", "Dema mayî", 100, "e"), ("rews", "Rewş", 150, "w")):
+        for c, t, w, a in (("nav", L("Navê pelî"), 330, "w"), ("mez", L("Mezinahî"), 90, "e"), ("pes", L("Pêşveçûn"), 120, "center"),
+                           ("lez", L("Lez"), 100, "e"), ("mayi", L("Dema mayî"), 100, "e"), ("rews", L("Rewş"), 150, "w")):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor=a, stretch=(c == "nav"))
         sb = ttk.Scrollbar(mid, orient="vertical", command=self.tree.yview)
@@ -130,7 +144,7 @@ class App(tk.Tk):
         # beşa hûrgiliyan: parçe wek IDM
         det = tk.Frame(self, bg=CARD, padx=14, pady=10, highlightthickness=1, highlightbackground=LINE)
         det.pack(fill="x", padx=12, pady=10)
-        self.d_title = tk.Label(det, text="Daxistinekê hilbijêre", bg=CARD, fg=INK, font=("Segoe UI Semibold", 11), anchor="w")
+        self.d_title = tk.Label(det, text=L("Daxistinekê hilbijêre"), bg=CARD, fg=INK, font=("Segoe UI Semibold", 11), anchor="w")
         self.d_title.pack(fill="x")
         self.d_info = tk.Label(det, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 9), anchor="w", justify="left")
         self.d_info.pack(fill="x", pady=(2, 6))
@@ -144,33 +158,51 @@ class App(tk.Tk):
         self.bind("<Control-n>", lambda e: self.add_dialog())
         self.bind("<Control-v>", lambda e: self.add_dialog(self._clip()) if self.focus_get() in (self, self.tree) else None)
 
+    def set_lang(self, code):
+        if code == ziman.lang:
+            return
+        ziman.lang = code
+        self.cfg["lang"] = code
+        self.store.save_cfg(self.cfg)
+        sel = self.tree.selection()
+        for w in self.winfo_children():
+            if not isinstance(w, tk.Toplevel):
+                w.destroy()
+        self.title(f"{APP} — {L('daxistina bilez')}")
+        self._build()
+        self._fill()
+        try:
+            self.tree.selection_set([i for i in sel if self.tree.exists(i)])
+        except Exception:
+            pass
+
     def _menu(self, e):
         row = self.tree.identify_row(e.y)
         if row and row not in self.tree.selection():
             self.tree.selection_set(row)
         m = tk.Menu(self, tearoff=0)
-        m.add_command(label="Veke", command=self.open_sel)
-        m.add_command(label="Di peldankê de nîşan bide", command=self.folder_sel)
+        m.add_command(label=L("Veke"), command=self.open_sel)
+        m.add_command(label=L("Di peldankê de nîşan bide"), command=self.folder_sel)
         m.add_separator()
-        m.add_command(label="Bidomîne", command=self.resume_sel)
-        m.add_command(label="Rawestîne", command=self.pause_sel)
-        m.add_command(label="Ji serî dest pê bike", command=self.restart_sel)
-        m.add_command(label="Lînkê kopî bike", command=self.copy_url)
+        m.add_command(label=L("Bidomîne"), command=self.resume_sel)
+        m.add_command(label=L("Rawestîne"), command=self.pause_sel)
+        m.add_command(label=L("Ji serî dest pê bike"), command=self.restart_sel)
+        m.add_command(label=L("Lînkê kopî bike"), command=self.copy_url)
         m.add_separator()
-        m.add_command(label="Jê bibe", command=self.delete_sel)
+        m.add_command(label=L("Jê bibe"), command=self.delete_sel)
         m.tk_popup(e.x_root, e.y_root)
 
     # ------------------------------------------------------------------ lîste
     def _row(self, d):
         p = d.progress()
         pes = f"{p * 100:.1f}%".replace(".", ",") if d.size > 0 or d.status == motor.QEDIYA else motor.fmt_size(d.done)
-        lez = motor.fmt_size(d.speed) + "/ç" if d.status == motor.TE_DAXISTIN else ""
-        mayi = motor.fmt_time(d.eta()) if d.status == motor.TE_DAXISTIN else ""
-        rews = d.status
+        lez = motor.fmt_size(d.speed) + L("/ç") if d.status == motor.TE_DAXISTIN else ""
+        mayi = ziman.fmt_time(d.eta()) if d.status == motor.TE_DAXISTIN else ""
+        rews = L(d.status)
         if d.status == motor.TE_DAXISTIN:
-            rews = f"{d.status} · {d.active_parts()} parçe"
+            rews = f"{L(d.status)} · {d.active_parts()} {L('parçe')}"
         elif d.status == motor.XELETI and d.error:
-            rews = f"{d.status}: {d.error}"
+            rews = f"{L(d.status)}: {ziman.err(d.error)}"
         tag = {motor.QEDIYA: "done", motor.XELETI: "err", motor.RAWESTIYAYI: "pause"}.get(d.status, "")
         return (d.name, motor.fmt_size(d.size), pes, lez, mayi, rews), (tag,)
 
@@ -189,7 +221,37 @@ class App(tk.Tk):
     def _sel(self):
         return [d for d in (self._by_id(i) for i in self.tree.selection()) if d]
 
+    def _bridge(self):
+        # daxistinên ku ji pêveka Chrome tên
+        try:
+            while True:
+                m = pira.inbox.get_nowait()
+                if m["type"] == "show":
+                    self.bring_front()
+                elif m["type"] == "add":
+                    extra = {"Referer": m.get("referer", ""), "Cookie": m.get("cookie", "")}
+                    self.last_clip = m["url"]
+                    if self.cfg.get("ask", True) and m.get("ask", True):
+                        self.bring_front()
+                        AddDialog(self, m["url"], name=m.get("name", ""), extra=extra)
+                    else:
+                        self.add(m["url"], self.cfg["folder"], m.get("name") or urllib_name(m["url"]), int(self.cfg.get("parts", 8)), None, True, extra)
+                        self.bring_front()
+        except Exception:
+            pass
+
+    def bring_front(self):
+        try:
+            self.deiconify()
+            self.lift()
+            self.attributes("-topmost", True)
+            self.after(300, lambda: self.attributes("-topmost", False))
+            self.focus_force()
+        except Exception:
+            pass
+
     def _loop(self):
+        self._bridge()
         # rêza li bendê: heta "max_active" bi hev re
         active = [d for d in self.items if d.status == motor.TE_DAXISTIN]
         for d in sorted([d for d in self.items if d.status == motor.LI_BENDE], key=lambda x: x.added):
@@ -204,8 +266,8 @@ class App(tk.Tk):
                     self.tree.item(d.id, values=v, tags=t)
         sp = sum(d.speed for d in active)
         n_done = sum(1 for d in self.items if d.status == motor.QEDIYA)
-        self.status.config(text=f"{len(active)} tê daxistin · lez bi tevahî {motor.fmt_size(sp)}/ç · {n_done} qediyan · {len(self.items)} bi tevahî"
-                                f"   |   Ctrl+V: lînka di clipboardê de lê zêde bike")
+        self.status.config(text=f"{len(active)} {L('tê daxistin')} · {L('lez bi tevahî')} {motor.fmt_size(sp)}{L('/ç')} · {n_done} {L('qediyan')} · {len(self.items)} {L('bi tevahî')}"
+                                f"   |   {L('Ctrl+V: lînka di clipboardê de lê zêde bike')}")
         self._detail()
         if self.dirty or active:
             self.dirty = False
@@ -220,16 +282,16 @@ class App(tk.Tk):
         c = self.seg
         c.delete("all")
         if not s:
-            self.d_title.config(text="Daxistinekê hilbijêre")
-            self.d_info.config(text="Ducar bitikîne ji bo vekirina pelê qediyayî. Bişkoka rastê ya mişkê ji bo vebijarkên din.")
+            self.d_title.config(text=L("Daxistinekê hilbijêre"))
+            self.d_info.config(text=L("Ducar bitikîne ji bo vekirina pelê qediyayî. Bişkoka rastê ya mişkê ji bo vebijarkên din."))
             return
         d = s[0]
         self.d_title.config(text=d.name)
         info = f"{d.url}\n{d.path}   ·   {motor.fmt_size(d.done)} / {motor.fmt_size(d.size)}"
         if d.status == motor.TE_DAXISTIN:
-            info += f"   ·   {motor.fmt_size(d.speed)}/ç   ·   {d.active_parts()} parçe bi hev re"
+            info += f"   ·   {motor.fmt_size(d.speed)}{L('/ç')}   ·   {d.active_parts()} {L('parçe bi hev re')}"
         if not d.ranges and d.status != motor.QEDIYA and d.parts:
-            info += "   ·   ⚠ Server parçekirinê qebûl nake: bi yek parçeyê tê daxistin û piştî rawestandinê ji serî dest pê dike."
+            info += "   ·   " + L("⚠ Server parçekirinê qebûl nake: bi yek parçeyê tê daxistin û piştî rawestandinê ji serî dest pê dike.")
         self.d_info.config(text=info)
         W = max(1, c.winfo_width())
         H = 22
@@ -265,9 +327,9 @@ class App(tk.Tk):
     def add_dialog(self, url=""):
         AddDialog(self, url or (self._clip() if re.match(r"^https?://", self._clip() or "") else ""))
 
-    def add(self, url, folder, name, parts, info=None, start=True):
+    def add(self, url, folder, name, parts, info=None, start=True, extra=None):
         path = motor.unique_path(os.path.join(folder, motor.safe_name(name)))
-        d = motor.Download(url, path, parts_n=parts)
+        d = motor.Download(url, path, parts_n=parts, extra=extra)
         if info:
             d.size, d.ranges, d.url = info["size"], info["ranges"], info["url"]
         d.on_change = self._changed
@@ -360,7 +422,7 @@ class App(tk.Tk):
 
     def _quit(self):
         active = [d for d in self.items if d.status == motor.TE_DAXISTIN]
-        if active and not messagebox.askyesno(APP, f"{len(active)} pel hîn tên daxistin. Rawestîne û derkeve?\n(Paşê ji cihê lê mabûn didomin.)"):
+        if active and not messagebox.askyesno(APP, L("{n} pel hîn tên daxistin. Rawestîne û derkeve?\n(Paşê ji cihê lê mabûn didomin.)", n=len(active))):
             return
         for d in active:
             d.pause()
@@ -398,24 +460,28 @@ class Dialog(tk.Toplevel):
 
 
 class AddDialog(Dialog):
-    def __init__(self, app, url):
-        super().__init__(app, "Lînka nû")
+    def __init__(self, app, url, name="", extra=None):
+        super().__init__(app, L("Lînka nû"))
         self.info = None
-        self.label("Lînk (URL)").grid(row=0, column=0, columnspan=3, sticky="w")
+        self.extra = extra or {}
+        self.label(L("Lînk (URL)")).grid(row=0, column=0, columnspan=3, sticky="w")
         self.e_url = ttk.Entry(self, width=74)
         self.e_url.grid(row=1, column=0, columnspan=3, sticky="we", pady=(2, 8))
         self.e_url.insert(0, url)
-        self.label("Peldank").grid(row=2, column=0, columnspan=3, sticky="w")
+        self._url0 = url
+        self.label(L("Peldank")).grid(row=2, column=0, columnspan=3, sticky="w")
         self.e_dir = ttk.Entry(self, width=62)
         self.e_dir.grid(row=3, column=0, columnspan=2, sticky="we", pady=(2, 8))
         self.e_dir.insert(0, app.cfg["folder"])
         ttk.Button(self, text="…", width=4, command=self.pick).grid(row=3, column=2, sticky="e", padx=(6, 0), pady=(2, 8))
-        self.label("Navê pelî").grid(row=4, column=0, columnspan=3, sticky="w")
+        self.label(L("Navê pelî")).grid(row=4, column=0, columnspan=3, sticky="w")
         self.e_name = ttk.Entry(self, width=74)
         self.e_name.grid(row=5, column=0, columnspan=3, sticky="we", pady=(2, 8))
+        if name:
+            self.e_name.insert(0, motor.safe_name(name))
         f = tk.Frame(self, bg=CARD)
         f.grid(row=6, column=0, columnspan=3, sticky="we")
-        tk.Label(f, text="Hejmara parçeyan", bg=CARD, fg=INK).pack(side="left")
+        tk.Label(f, text=L("Hejmara parçeyan"), bg=CARD, fg=INK).pack(side="left")
         self.sp = ttk.Spinbox(f, from_=1, to=32, width=5)
         self.sp.set(app.cfg.get("parts", 8))
         self.sp.pack(side="left", padx=8)
@@ -423,8 +489,8 @@ class AddDialog(Dialog):
         self.i_lbl.pack(side="left", padx=10)
         b = tk.Frame(self, bg=CARD)
         b.grid(row=7, column=0, columnspan=3, sticky="e", pady=(14, 0))
-        ttk.Button(b, text="Paşê", style="Tool.TButton", command=lambda: self.ok(False)).pack(side="right", padx=(8, 0))
-        ttk.Button(b, text="⬇  Daxe", style="Acc.TButton", command=lambda: self.ok(True)).pack(side="right")
+        ttk.Button(b, text=L("Paşê"), style="Tool.TButton", command=lambda: self.ok(False)).pack(side="right", padx=(8, 0))
+        ttk.Button(b, text=L("⬇  Daxe"), style="Acc.TButton", command=lambda: self.ok(True)).pack(side="right")
         self.bind("<Return>", lambda e: self.ok(True))
         self.e_url.bind("<FocusOut>", lambda e: self.check())
         self.e_url.bind("<<Paste>>", lambda e: self.after(50, self.check))
@@ -444,14 +510,14 @@ class AddDialog(Dialog):
         if not re.match(r"^https?://", url) or getattr(self, "_checking", "") == url:
             return
         self._checking = url
-        self.i_lbl.config(text="Agahî tên girtin…", fg=MUTED)
+        self.i_lbl.config(text=L("Agahî tên girtin…"), fg=MUTED)
 
         def run():
             try:
-                info = motor.probe(url)
+                info = motor.probe(url, extra=self.extra)
                 self.after(0, lambda: self._got(url, info))
             except Exception as e:
-                msg = motor._err(e)
+                msg = ziman.err(motor._err(e))
                 self.after(0, lambda: self.i_lbl.config(text="⚠ " + msg, fg=RED))
         threading.Thread(target=run, daemon=True).start()
 
@@ -462,13 +528,13 @@ class AddDialog(Dialog):
         if not self.e_name.get().strip():
             self.e_name.insert(0, info["name"])
         t = motor.fmt_size(info["size"])
-        t += " · parçekirin: erê ✔" if info["ranges"] else " · server parçekirinê qebûl nake (1 parçe)"
+        t += " · " + (L("parçekirin: erê ✔") if info["ranges"] else L("server parçekirinê qebûl nake (1 parçe)"))
         self.i_lbl.config(text=t, fg=GREEN if info["ranges"] else MUTED)
 
     def ok(self, start):
         url = self.e_url.get().strip()
         if not re.match(r"^https?://", url):
-            messagebox.showwarning(APP, "Lînkeke rast binivîse (bi http:// an https:// dest pê dike).", parent=self)
+            messagebox.showwarning(APP, L("Lînkeke rast binivîse (bi http:// an https:// dest pê dike)."), parent=self)
             return
         folder = self.e_dir.get().strip() or self.app.cfg["folder"]
         name = self.e_name.get().strip()
@@ -480,8 +546,41 @@ class AddDialog(Dialog):
             parts = max(1, min(32, int(self.sp.get())))
         except ValueError:
             parts = 8
-        self.app.add(url, folder, name, parts, info, start)
+        self.app.add(url, folder, name, parts, info, start, self.extra if url == self._url0 else None)
         self.destroy()
+
+
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def autostart_get():
+    if not sys.platform.startswith("win"):
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            winreg.QueryValueEx(k, "Daxiner")
+            return True
+    except Exception:
+        return False
+
+
+def autostart_set(on):
+    if not sys.platform.startswith("win"):
+        return
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+            if on:
+                cmd = f'"{sys.executable}" --veşartî' if getattr(sys, "frozen", False) else f'"{sys.executable}" "{os.path.abspath(__file__)}" --veşartî'
+                winreg.SetValueEx(k, "Daxiner", 0, winreg.REG_SZ, cmd)
+            else:
+                try:
+                    winreg.DeleteValue(k, "Daxiner")
+                except FileNotFoundError:
+                    pass
+    except Exception as e:
+        messagebox.showwarning(APP, f"{L('Nehat tomarkirin:')} {e}")
 
 
 def urllib_name(url):
@@ -491,15 +590,15 @@ def urllib_name(url):
 
 class DeleteDialog(Dialog):
     def __init__(self, app, n):
-        super().__init__(app, "Jê bibe")
+        super().__init__(app, L("Jê bibe"))
         self.result = None
-        self.label(f"{n} daxistin dê ji lîsteyê werin rakirin.").pack(anchor="w")
+        self.label(L("{n} daxistin dê ji lîsteyê werin rakirin.", n=n)).pack(anchor="w")
         self.v = tk.BooleanVar(value=False)
-        tk.Checkbutton(self, text="Pelên qediyayî ji komputerê jî jê bibe", variable=self.v, bg=CARD, activebackground=CARD).pack(anchor="w", pady=8)
+        tk.Checkbutton(self, text=L("Pelên qediyayî ji komputerê jî jê bibe"), variable=self.v, bg=CARD, activebackground=CARD).pack(anchor="w", pady=8)
         b = tk.Frame(self, bg=CARD)
         b.pack(fill="x")
-        ttk.Button(b, text="Betal", style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
-        ttk.Button(b, text="Jê bibe", style="Acc.TButton", command=self.ok).pack(side="right")
+        ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
+        ttk.Button(b, text=L("Jê bibe"), style="Acc.TButton", command=self.ok).pack(side="right")
         self.center()
 
     def ok(self):
@@ -509,29 +608,35 @@ class DeleteDialog(Dialog):
 
 class SettingsDialog(Dialog):
     def __init__(self, app):
-        super().__init__(app, "Mîheng")
+        super().__init__(app, L("Mîheng"))
         c = app.cfg
-        self.label("Peldanka daxistinan").grid(row=0, column=0, columnspan=2, sticky="w")
+        self.label(L("Peldanka daxistinan")).grid(row=0, column=0, columnspan=2, sticky="w")
         self.e_dir = ttk.Entry(self, width=52)
         self.e_dir.insert(0, c["folder"])
         self.e_dir.grid(row=1, column=0, sticky="we", pady=(2, 10))
         ttk.Button(self, text="…", width=4, command=self.pick).grid(row=1, column=1, padx=(6, 0), pady=(2, 10))
-        self.label("Hejmara parçeyan ji bo her pelî (1–32)").grid(row=2, column=0, sticky="w")
+        self.label(L("Hejmara parçeyan ji bo her pelî (1–32)")).grid(row=2, column=0, sticky="w")
         self.sp1 = ttk.Spinbox(self, from_=1, to=32, width=6)
         self.sp1.set(c["parts"])
         self.sp1.grid(row=2, column=1, sticky="e")
-        self.label("Çend pel bi hev re werin daxistin").grid(row=3, column=0, sticky="w", pady=6)
+        self.label(L("Çend pel bi hev re werin daxistin")).grid(row=3, column=0, sticky="w", pady=6)
         self.sp2 = ttk.Spinbox(self, from_=1, to=10, width=6)
         self.sp2.set(c["max_active"])
         self.sp2.grid(row=3, column=1, sticky="e", pady=6)
         self.v_clip = tk.BooleanVar(value=c.get("clipboard", True))
-        tk.Checkbutton(self, text="Gava lînka pelekî kopî bikim, bixwe bipirse", variable=self.v_clip, bg=CARD,
+        tk.Checkbutton(self, text=L("Gava lînka pelekî kopî bikim, bixwe bipirse"), variable=self.v_clip, bg=CARD,
                        activebackground=CARD).grid(row=4, column=0, columnspan=2, sticky="w")
-        self.label(f"{APP} {VER} · Amade kir: Ahmet Acar", fg=MUTED).grid(row=5, column=0, columnspan=2, sticky="w", pady=(12, 0))
+        self.v_ask = tk.BooleanVar(value=c.get("ask", True))
+        tk.Checkbutton(self, text=L("Daxistinên ji Chrome: berî daxistinê bipirse (navê pelî, peldank)"), variable=self.v_ask, bg=CARD,
+                       activebackground=CARD).grid(row=5, column=0, columnspan=2, sticky="w")
+        self.v_auto = tk.BooleanVar(value=autostart_get())
+        tk.Checkbutton(self, text=L("Bi Windowsê re dest pê bike"), variable=self.v_auto, bg=CARD, activebackground=CARD,
+                       state=("normal" if sys.platform.startswith("win") else "disabled")).grid(row=6, column=0, columnspan=2, sticky="w")
+        self.label(f"{APP} {VER} · {L('Amade kir')}: Ahmet Acar", fg=MUTED).grid(row=7, column=0, columnspan=2, sticky="w", pady=(12, 0))
         b = tk.Frame(self, bg=CARD)
-        b.grid(row=6, column=0, columnspan=2, sticky="e", pady=(12, 0))
-        ttk.Button(b, text="Betal", style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
-        ttk.Button(b, text="Tomar bike", style="Acc.TButton", command=self.ok).pack(side="right")
+        b.grid(row=8, column=0, columnspan=2, sticky="e", pady=(12, 0))
+        ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
+        ttk.Button(b, text=L("Tomar bike"), style="Acc.TButton", command=self.ok).pack(side="right")
         self.center()
 
     def pick(self):
@@ -549,6 +654,8 @@ class SettingsDialog(Dialog):
             except ValueError:
                 pass
         c["clipboard"] = bool(self.v_clip.get())
+        c["ask"] = bool(self.v_ask.get())
+        autostart_set(bool(self.v_auto.get()))
         self.app.store.save_cfg(c)
         self.destroy()
 
@@ -560,4 +667,9 @@ if __name__ == "__main__":
             ctypes.windll.shcore.SetProcessDpiAwareness(1)     # nivîs li ser ekranên 4K zelal be
         except Exception:
             pass
-    App().mainloop()
+    if not pira.start():          # Daxîner jixwe vekirî ye: ew pêş ket
+        sys.exit(0)
+    app = App()
+    if "--veşartî" in sys.argv:
+        app.iconify()             # bi Windowsê re: biçûkkirî dest pê dike
+    app.mainloop()

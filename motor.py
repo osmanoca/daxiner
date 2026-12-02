@@ -23,8 +23,10 @@ RETRIES = 8
 LI_BENDE, TE_DAXISTIN, RAWESTIYAYI, QEDIYA, XELETI = "Li bendê", "Tê daxistin", "Rawestiyayî", "Qediya", "Xeletî"
 
 
-def _req(url, headers=None, method="GET"):
+def _req(url, headers=None, method="GET", extra=None):
     h = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "identity"}
+    if extra:
+        h.update({k: v for k, v in extra.items() if v})
     if headers:
         h.update(headers)
     return urllib.request.Request(url, headers=h, method=method)
@@ -48,13 +50,13 @@ def safe_name(n):
     return n[:180] or "pel"
 
 
-def probe(url, timeout=20):
+def probe(url, timeout=20, extra=None):
     """Agahiyên pelê: navê, mezinahî, gelo Range qebûl dike, navnîşana dawî (piştî redirect)."""
     try:
-        r = urllib.request.urlopen(_req(url, {"Range": "bytes=0-0"}), timeout=timeout)
+        r = urllib.request.urlopen(_req(url, {"Range": "bytes=0-0"}, extra=extra), timeout=timeout)
     except urllib.error.HTTPError as e:
         if e.code in (416, 405, 403, 501):                 # hin server Range-0 qebûl nakin: bê Range biceribîne
-            r = urllib.request.urlopen(_req(url), timeout=timeout)
+            r = urllib.request.urlopen(_req(url, extra=extra), timeout=timeout)
         else:
             raise
     with r:
@@ -84,13 +86,14 @@ def unique_path(path):
 class Download:
     """Daxistineke yekane. Parçe: {"s": destpêk, "e": dawî (tê de), "d": çiqas hatiye daxistin}."""
 
-    def __init__(self, url, path, size=-1, ranges=False, parts_n=8, id=None, parts=None, status=LI_BENDE, added=None, done_at=None, error=""):
+    def __init__(self, url, path, size=-1, ranges=False, parts_n=8, id=None, parts=None, status=LI_BENDE, added=None, done_at=None, error="", extra=None):
         self.id = id or f"{int(time.time() * 1000)}"
         self.url, self.path, self.size, self.ranges = url, path, size, ranges
         self.parts_n = max(1, int(parts_n))
         self.parts = parts or []
         self.status, self.error = status, error
         self.added, self.done_at = added or time.time(), done_at
+        self.extra = extra or {}          # Cookie / Referer ji gerokê
         self.lock = threading.Lock()
         self.stop_ev = threading.Event()
         self.threads = []
@@ -103,7 +106,7 @@ class Download:
         with self.lock:
             return {"id": self.id, "url": self.url, "path": self.path, "size": self.size, "ranges": self.ranges,
                     "parts_n": self.parts_n, "parts": [dict(p) for p in self.parts], "status": self.status,
-                    "added": self.added, "done_at": self.done_at, "error": self.error}
+                    "added": self.added, "done_at": self.done_at, "error": self.error, "extra": self.extra}
 
     @classmethod
     def from_dict(cls, d):
@@ -111,7 +114,7 @@ class Download:
         if st == TE_DAXISTIN:
             st = RAWESTIYAYI          # bername hatibû girtin
         return cls(d["url"], d["path"], d.get("size", -1), d.get("ranges", False), d.get("parts_n", 8), d.get("id"),
-                   d.get("parts") or [], st, d.get("added"), d.get("done_at"), d.get("error", ""))
+                   d.get("parts") or [], st, d.get("added"), d.get("done_at"), d.get("error", ""), d.get("extra"))
 
     # ---------------------------------------------------------------- agahî
     @property
@@ -165,7 +168,7 @@ class Download:
     def _run(self):
         try:
             if not self.parts:
-                info = probe(self.url)
+                info = probe(self.url, extra=self.extra)
                 self.url = info["url"]
                 self.size, self.ranges = info["size"], info["ranges"]
                 if self.size > 0 and self.ranges:
@@ -272,7 +275,7 @@ class Download:
                 if self.ranges:
                     hdr["Range"] = f"bytes={pos}-{p['e']}" if p["e"] >= 0 else f"bytes={pos}-"
                 try:
-                    with urllib.request.urlopen(_req(self.url, hdr), timeout=30) as r, open(self.path + ".part", "r+b") as f:
+                    with urllib.request.urlopen(_req(self.url, hdr, extra=self.extra), timeout=30) as r, open(self.path + ".part", "r+b") as f:
                         if self.ranges and r.status != 206:
                             raise IOError("Server parçe (Range) êdî qebûl nake.")
                         f.seek(pos)
