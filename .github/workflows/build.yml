@@ -1,0 +1,33 @@
+name: Daxiner.exe ava bike
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Amûr
+        run: pip install pyinstaller pillow
+      - name: Îkon
+        run: python make_icon.py
+      - name: Ava bike
+        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." daxiner.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daxiner-exe
+          path: dist/Daxiner.exe
+      - name: Weşan (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Daxîner 1.0.${{ github.run_number }}
+          files: dist/Daxiner.exe
