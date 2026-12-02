@@ -86,7 +86,7 @@ def unique_path(path):
 class Download:
     """Daxistineke yekane. Parçe: {"s": destpêk, "e": dawî (tê de), "d": çiqas hatiye daxistin}."""
 
-    def __init__(self, url, path, size=-1, ranges=False, parts_n=8, id=None, parts=None, status=LI_BENDE, added=None, done_at=None, error="", extra=None):
+    def __init__(self, url, path, size=-1, ranges=False, parts_n=24, id=None, parts=None, status=LI_BENDE, added=None, done_at=None, error="", extra=None):
         self.id = id or f"{int(time.time() * 1000)}"
         self.url, self.path, self.size, self.ranges = url, path, size, ranges
         self.parts_n = max(1, int(parts_n))
@@ -113,7 +113,7 @@ class Download:
         st = d.get("status", LI_BENDE)
         if st == TE_DAXISTIN:
             st = RAWESTIYAYI          # bername hatibû girtin
-        return cls(d["url"], d["path"], d.get("size", -1), d.get("ranges", False), d.get("parts_n", 8), d.get("id"),
+        return cls(d["url"], d["path"], d.get("size", -1), d.get("ranges", False), d.get("parts_n", 24), d.get("id"),
                    d.get("parts") or [], st, d.get("added"), d.get("done_at"), d.get("error", ""), d.get("extra"))
 
     # ---------------------------------------------------------------- agahî
@@ -370,12 +370,16 @@ class Store:
             os.replace(tmp, self.f_list)
 
     def cfg(self):
-        d = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "parts": 8, "max_active": 3, "clipboard": True}
+        d = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "parts": 24, "max_active": 3, "clipboard": True}
         try:
             with open(self.f_cfg, encoding="utf-8") as f:
                 d.update(json.load(f))
         except Exception:
             pass
+        if d.get("cfg_ver", 1) < 2:          # guhertoya 1.1: parçeyên bingehîn 8 → 24
+            if d.get("parts") == 8:
+                d["parts"] = 24
+            d["cfg_ver"] = 2
         return d
 
     def save_cfg(self, d):

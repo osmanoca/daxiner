@@ -3,6 +3,7 @@ Pel bi çend parçeyan bi hev re tên daxistin; rawestandin, domandin û girtina
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -16,7 +17,7 @@ import ziman
 from ziman import L
 
 APP = "Daxîner"
-VER = "1.1"
+VER = "1.2"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
 EXTS = ("zip", "rar", "7z", "tar", "gz", "exe", "msi", "apk", "iso", "img", "mp4", "mkv", "avi", "mov", "webm", "mp3", "flac",
         "wav", "m4a", "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "jpg", "jpeg", "png", "gif", "bin", "dmg", "deb", "torrent")
@@ -67,7 +68,7 @@ class App(tk.Tk):
             pass
         self.store = motor.Store(appdata())
         self.cfg = self.store.cfg()
-        ziman.lang = self.cfg.get("lang", "ku") if self.cfg.get("lang") in ("ku", "tr", "en") else "ku"
+        ziman.lang = self.cfg.get("lang", "ku") if self.cfg.get("lang") in dict(ziman.LANGS) else "ku"
         self.items = self.store.load()
         self.dirty = False
         self.last_clip = ""
@@ -113,6 +114,9 @@ class App(tk.Tk):
                       bg=(ACC if on else INK), fg=("white" if on else "#c9d6df"), activebackground="#2b4152", activeforeground="white",
                       command=lambda c=code: self.set_lang(c)).pack(side="right", padx=(3, 0))
         tk.Label(top, text="🌐", bg=INK, fg="#c9d6df").pack(side="right", padx=(0, 4))
+        tk.Button(top, text=L("🧩  Pêveka Chrome"), relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
+                  bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
+                  command=self.install_ext).pack(side="right", padx=(0, 16))
         bar = tk.Frame(self, bg=BG, padx=12, pady=10)
         bar.pack(fill="x")
         ttk.Button(bar, text=L("➕  Lînka nû"), style="Acc.TButton", command=self.add_dialog).pack(side="left")
@@ -157,6 +161,43 @@ class App(tk.Tk):
 
         self.bind("<Control-n>", lambda e: self.add_dialog())
         self.bind("<Control-v>", lambda e: self.add_dialog(self._clip()) if self.focus_get() in (self, self.tree) else None)
+
+    def install_ext(self):
+        """Pêveka Chrome: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê û chrome://extensions vedike."""
+        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        src, dst = os.path.join(base, "peveka-chrome"), os.path.join(appdata(), "peveka-chrome")
+        near = os.path.join(os.path.dirname(sys.executable), "peveka-chrome")   # bi sazkerê hatiye danîn
+        if getattr(sys, "frozen", False) and os.path.isfile(os.path.join(near, "manifest.json")):
+            src = near
+        try:
+            if os.path.isdir(dst):
+                shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(src, dst)
+        except Exception as e:
+            messagebox.showerror(APP, f"{L('Nehat tomarkirin:')} {e}")
+            return
+        self.clipboard_clear()
+        self.clipboard_append(dst)
+        self.last_clip = dst
+        exe = None
+        for p in (os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), r"Google\Chrome\Application\chrome.exe"),
+                  os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), r"Google\Chrome\Application\chrome.exe"),
+                  os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\Application\chrome.exe")):
+            if p and os.path.exists(p):
+                exe = p
+                break
+        if exe:
+            try:
+                subprocess.Popen([exe, "chrome://extensions"])
+            except Exception:
+                exe = None
+        msg = L("Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n"
+                "1. Li jor rastê «Developer mode» vebike.\n"
+                "2. «Load unpacked» bitikîne.\n"
+                "3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\n"
+                "Ev tenê carekê ye. Paşê daxistinên Chrome diçin Daxînerê.") if exe else \
+            L("Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.")
+        messagebox.showinfo(L("Pêveka Chrome saz bike"), msg + "\n\n" + dst)
 
     def set_lang(self, code):
         if code == ziman.lang:
@@ -228,6 +269,9 @@ class App(tk.Tk):
                 m = pira.inbox.get_nowait()
                 if m["type"] == "show":
                     self.bring_front()
+                elif m["type"] == "peveka":
+                    self.bring_front()
+                    self.install_ext()
                 elif m["type"] == "add":
                     extra = {"Referer": m.get("referer", ""), "Cookie": m.get("cookie", "")}
                     self.last_clip = m["url"]
@@ -235,7 +279,7 @@ class App(tk.Tk):
                         self.bring_front()
                         AddDialog(self, m["url"], name=m.get("name", ""), extra=extra)
                     else:
-                        self.add(m["url"], self.cfg["folder"], m.get("name") or urllib_name(m["url"]), int(self.cfg.get("parts", 8)), None, True, extra)
+                        self.add(m["url"], self.cfg["folder"], m.get("name") or urllib_name(m["url"]), int(self.cfg.get("parts", 24)), None, True, extra)
                         self.bring_front()
         except Exception:
             pass
@@ -483,7 +527,7 @@ class AddDialog(Dialog):
         f.grid(row=6, column=0, columnspan=3, sticky="we")
         tk.Label(f, text=L("Hejmara parçeyan"), bg=CARD, fg=INK).pack(side="left")
         self.sp = ttk.Spinbox(f, from_=1, to=32, width=5)
-        self.sp.set(app.cfg.get("parts", 8))
+        self.sp.set(app.cfg.get("parts", 24))
         self.sp.pack(side="left", padx=8)
         self.i_lbl = tk.Label(f, text="", bg=CARD, fg=MUTED)
         self.i_lbl.pack(side="left", padx=10)
@@ -545,7 +589,7 @@ class AddDialog(Dialog):
         try:
             parts = max(1, min(32, int(self.sp.get())))
         except ValueError:
-            parts = 8
+            parts = 24
         self.app.add(url, folder, name, parts, info, start, self.extra if url == self._url0 else None)
         self.destroy()
 
@@ -667,9 +711,11 @@ if __name__ == "__main__":
             ctypes.windll.shcore.SetProcessDpiAwareness(1)     # nivîs li ser ekranên 4K zelal be
         except Exception:
             pass
-    if not pira.start():          # Daxîner jixwe vekirî ye: ew pêş ket
+    if not pira.start("peveka" if "--peveka" in sys.argv else "show"):   # Daxîner jixwe vekirî ye: ew pêş ket
         sys.exit(0)
     app = App()
     if "--veşartî" in sys.argv:
         app.iconify()             # bi Windowsê re: biçûkkirî dest pê dike
+    if "--peveka" in sys.argv:
+        app.after(800, app.install_ext)   # ji sazkerê: pêveka Chrome saz bike
     app.mainloop()

@@ -8,12 +8,14 @@ Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 - Gava tu lînka pelekî (zip, exe, mp4, pdf…) kopî bikî, bixwe dipirse.
 - Çend pel bi hev re (rêza li bendê), lez û dema mayî, xêza parçeyan.
 - **Pêveka Chrome**: gava tu di Chrome de li daxistinekê bitikînî, Daxîner wê digire.
-- Ziman: **Kurmancî · Türkçe · English**.
+- Ziman: **Kurmancî · Zazakî · Soranî · Türkçe · English**.
+- **Daxiner-Setup.exe**: bername û pêveka Chrome bi hev re saz dike.
 
 ## Pêveka Chrome saz bike
-1. Ji **Releases** `Daxiner-Chrome.zip` daxe û veke (peldankek).
-2. Di Chrome de `chrome://extensions` veke → li jor rastê **Developer mode** vebike.
-3. **Load unpacked** → peldanka vekirî hilbijêre.
+Di Daxînerê de li jor **🧩 Pêveka Chrome** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe û rêya peldankê tê kopîkirin:
+1. Li jor rastê **Developer mode** vebike.
+2. **Load unpacked** bitikîne.
+3. **Ctrl+V** → **Select Folder**.
 4. Daxîner vekirî be: êdî daxistinên Chrome diçin Daxînerê. Eger Daxîner girtî be, Chrome bi xwe dadixe.
 
 ## .exe

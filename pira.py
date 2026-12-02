@@ -11,7 +11,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 47321
-VER = "1.1"
+VER = "1.2"
 inbox = queue.Queue()        # {"type": "add", ...} an {"type": "show"}
 
 
@@ -52,6 +52,9 @@ class _H(BaseHTTPRequestHandler):
             return self._send(403, {"ok": False})
         if self.path.startswith("/ping"):
             return self._send(200, {"ok": True, "app": "Daxiner", "ver": VER})
+        if self.path.startswith("/peveka"):
+            inbox.put({"type": "peveka"})
+            return self._send(200, {"ok": True})
         if self.path.startswith("/show"):
             inbox.put({"type": "show"})
             return self._send(200, {"ok": True})
@@ -73,13 +76,13 @@ class _H(BaseHTTPRequestHandler):
             self._send(400, {"ok": False, "error": str(e)})
 
 
-def start():
-    """Serverê dest pê dike. Eger Daxînerek din jixwe vekirî be, False vedigerîne (û wê pêş dixe)."""
+def start(cmd="show"):
+    """Serverê dest pê dike. Eger Daxînerek din jixwe vekirî be, False vedigerîne (û fermanê jê re dişîne)."""
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), _H)
     except OSError:
         try:
-            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/show", timeout=2).read()
+            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/{cmd}", timeout=2).read()
         except Exception:
             pass
         return False

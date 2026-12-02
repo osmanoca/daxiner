@@ -1,5 +1,6 @@
-"""Zimanên navrûyê: Kurmancî (bingeh), Türkçe, English."""
-LANGS = [("ku", "Kurmancî"), ("tr", "Türkçe"), ("en", "English")]
+"""Zimanên navrûyê: Kurmancî (bingeh), Zazakî, Soranî, Türkçe, English."""
+LANGS = [("ku", "Kurmancî"), ("diq", "Zazakî"), ("ckb", "Soranî"), ("tr", "Türkçe"), ("en", "English")]
+RTL = {"ckb"}
 lang = "ku"
 
 T = {
@@ -79,6 +80,87 @@ T = {
     "Girêdan qut bû.": ("Bağlantı koptu.", "Connection lost."),
     "Server parçe (Range) êdî qebûl nake.": ("Sunucu artık parçalı indirmeyi kabul etmiyor.", "Server no longer accepts ranges."),
     "/ç": ("/sn", "/s"),
+    "🧩  Pêveka Chrome": ("🧩  Chrome eklentisi", "🧩  Chrome extension"),
+    "Pêveka Chrome saz bike": ("Chrome eklentisini kur", "Install the Chrome extension"),
+    "Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n1. Li jor rastê «Developer mode» vebike.\n2. «Load unpacked» bitikîne.\n3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\nEv tenê carekê ye. Paşê daxistinên Chrome diçin Daxînerê.": ("Chrome açıldı ve eklenti klasörünün yolu kopyalandı.\n\n1. Sağ üstte «Geliştirici modu»nu açın.\n2. «Paketlenmemiş öğe yükle»ye tıklayın.\n3. Açılan pencerede Ctrl+V yapıp «Klasör Seç»e tıklayın.\n\nBu yalnızca bir kez yapılır. Sonra Chrome indirmeleri Daxîner'e gider.", "Chrome has opened and the extension folder path has been copied.\n\n1. Turn on «Developer mode» at the top right.\n2. Click «Load unpacked».\n3. In the window that opens, press Ctrl+V and click «Select Folder».\n\nYou only do this once. After that, Chrome downloads go to Daxîner."),
+    "Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.": ("Chrome bulunamadı. Chrome'u açıp chrome://extensions yazın. Klasör yolu kopyalandı.", "Chrome was not found. Open Chrome and type chrome://extensions. The folder path has been copied."),
+}
+
+# Zazakî (Kirmanckî) û Soranî — bi heman mifteyên Kurmancî
+DIQ = {
+    "daxistina bilez": "ronayîşo bilez",
+    "➕  Lînka nû": "➕  Girêyo newe", "▶  Bidomîne": "▶  Dewam bike", "⏸  Rawestîne": "⏸  Vindarne",
+    "🗑  Jê bibe": "🗑  Bestere", "📂  Peldank": "📂  Klasor", "⏯  Hemûyan bidomîne": "⏯  Pêrine dewam bike",
+    "⏹  Hemûyan rawestîne": "⏹  Pêrine vindarne", "⚙  Mîheng": "⚙  Eyarî",
+    "Navê pelî": "Nameyê dosya", "Mezinahî": "Girdîye", "Pêşveçûn": "Qedîyayîş", "Lez": "Lez", "Dema mayî": "Wextê mendeyî", "Rewş": "Hal",
+    "Daxistinekê hilbijêre": "Yew ronayîş weçîne",
+    "Ducar bitikîne ji bo vekirina pelê qediyayî. Bişkoka rastê ya mişkê ji bo vebijarkên din.":
+        "Seba akerdişê dosyaya qedîyaye di rey bitikne. Seba weçînayîşanê bînan tuşê raştî yê mişkî bitikne.",
+    "Veke": "Ake", "Di peldankê de nîşan bide": "Klasor de bimocne", "Bidomîne": "Dewam bike", "Rawestîne": "Vindarne",
+    "Ji serî dest pê bike": "Serra dest pê bike", "Lînkê kopî bike": "Girêyî kopya bike", "Jê bibe": "Bestere",
+    "parçe": "parçe", "parçe bi hev re": "parçeyî pîya", "tê daxistin": "ronîyenê", "lez bi tevahî": "lezê pêroyî",
+    "qediyan": "qedîyay", "bi tevahî": "pêro", "Ctrl+V: lînka di clipboardê de lê zêde bike": "Ctrl+V: girêyo ke clipboard de yo, de ke",
+    "⚠ Server parçekirinê qebûl nake: bi yek parçeyê tê daxistin û piştî rawestandinê ji serî dest pê dike.":
+        "⚠ Server parçekerdiş qebul nêkeno: bi yew parçe ronîyeno, eke vindarnî serra dest pê keno.",
+    "Nehat vekirin:": "Akerdiş nêbî:",
+    "{n} pel hîn tên daxistin. Rawestîne û derkeve?\n(Paşê ji cihê lê mabûn didomin.)":
+        "{n} dosyayî hema ronîyenê. Vindarne û racne?\n(Badê cû cayê ke tede mendê ra dewam kenê.)",
+    "Lînka nû": "Girêyo newe", "Lînk (URL)": "Girê (URL)", "Peldank": "Klasor", "Hejmara parçeyan": "Amarê parçeyan",
+    "Paşê": "Badê cû", "⬇  Daxe": "⬇  Rone", "Agahî tên girtin…": "Melumatî yenê girewtene…",
+    "parçekirin: erê ✔": "parçekerdiş: eya ✔", "server parçekirinê qebûl nake (1 parçe)": "server parçekerdiş qebul nêkeno (1 parçe)",
+    "Lînkeke rast binivîse (bi http:// an https:// dest pê dike).": "Yew girêyo raşt binuse (bi http:// yan https:// dest pê keno).",
+    "Nehat tomarkirin:": "Qeyd nêbî:", "{n} daxistin dê ji lîsteyê werin rakirin.": "{n} ronayîşî do lîste ra bêrê wedarnayene.",
+    "Pelên qediyayî ji komputerê jî jê bibe": "Dosyayanê qedîyayan komputer ra zî bestere", "Betal": "Betal", "Mîheng": "Eyarî",
+    "Peldanka daxistinan": "Klasorê ronayîşan", "Hejmara parçeyan ji bo her pelî (1–32)": "Her dosya rê amarê parçeyan (1–32)",
+    "Çend pel bi hev re werin daxistin": "Çend dosyayî pîya bêrê ronayene",
+    "Gava lînka pelekî kopî bikim, bixwe bipirse": "Wexto ke ez girêyê dosyayêk kopya kena, bixo bipers",
+    "Daxistinên ji Chrome: berî daxistinê bipirse (navê pelî, peldank)": "Ronayîşê Chrome ra: verê ronayîşî bipers (nameyê dosya, klasor)",
+    "Bi Windowsê re dest pê bike": "Pîya Windowsî dest pê bike", "Amade kir": "Hadre kerd", "Tomar bike": "Qeyd bike", "Ziman": "Ziwan",
+    "Li bendê": "Pawitiş de", "Tê daxistin": "Ronîyeno", "Rawestiyayî": "Vindarîyaye", "Qediya": "Qedîya", "Xeletî": "Xeta",
+    "Hin parçe neqediyan.": "Tayê parçeyî nêqedîyay.", "Girêdan qut bû.": "Girêdayîş birîya.",
+    "Server parçe (Range) êdî qebûl nake.": "Server parçe (Range) nika qebul nêkeno.", "/ç": "/s",
+    "🧩  Pêveka Chrome": "🧩  Pêvekê Chrome",
+    "Pêveka Chrome saz bike": "Pêvekê Chrome bar bike",
+    "Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n1. Li jor rastê «Developer mode» vebike.\n2. «Load unpacked» bitikîne.\n3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\nEv tenê carekê ye. Paşê daxistinên Chrome diçin Daxînerê.": "Chrome abî û rayîrê klasorê pêvekî kopya bî.\n\n1. Cor de, raşt de «Developer mode» ake.\n2. «Load unpacked» bitikne.\n3. Pencereyo ke abeno, tede Ctrl+V bike û «Select Folder» bitikne.\n\nNo tena yew rey o. Badê cû ronayîşê Chrome şinê Daxîner.",
+    "Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.": "Chrome nêame dîyene. Chrome ake û chrome://extensions binuse. Rayîrê klasorî kopya bî.",
+}
+
+CKB = {
+    "daxistina bilez": "داگرتنی خێرا",
+    "➕  Lînka nû": "➕  بەستەری نوێ", "▶  Bidomîne": "▶  بەردەوام بە", "⏸  Rawestîne": "⏸  ڕایبگرە",
+    "🗑  Jê bibe": "🗑  سڕینەوە", "📂  Peldank": "📂  بوخچە", "⏯  Hemûyan bidomîne": "⏯  هەمووی بەردەوام بێت",
+    "⏹  Hemûyan rawestîne": "⏹  هەمووی ڕابگرە", "⚙  Mîheng": "⚙  ڕێکخستنەکان",
+    "Navê pelî": "ناوی پەڕگە", "Mezinahî": "قەبارە", "Pêşveçûn": "پێشکەوتن", "Lez": "خێرایی", "Dema mayî": "کاتی ماوە", "Rewş": "دۆخ",
+    "Daxistinekê hilbijêre": "داگرتنێک هەڵبژێرە",
+    "Ducar bitikîne ji bo vekirina pelê qediyayî. Bişkoka rastê ya mişkê ji bo vebijarkên din.":
+        "بۆ کردنەوەی پەڕگەی تەواوبوو دوو جار کرتە بکە. بۆ هەڵبژاردنی زیاتر کرتەی ڕاست بکە.",
+    "Veke": "بیکەرەوە", "Di peldankê de nîşan bide": "لە بوخچەدا نیشانی بدە", "Bidomîne": "بەردەوام بە", "Rawestîne": "ڕایبگرە",
+    "Ji serî dest pê bike": "لە سەرەتاوە دەست پێبکەرەوە", "Lînkê kopî bike": "بەستەرەکە کۆپی بکە", "Jê bibe": "بیسڕەوە",
+    "parçe": "بەش", "parçe bi hev re": "بەش پێکەوە", "tê daxistin": "دادەگیرێن", "lez bi tevahî": "خێرایی گشتی",
+    "qediyan": "تەواو بوون", "bi tevahî": "کۆی گشتی", "Ctrl+V: lînka di clipboardê de lê zêde bike": "Ctrl+V: بەستەری ناو کلیپبۆرد زیاد بکە",
+    "⚠ Server parçekirinê qebûl nake: bi yek parçeyê tê daxistin û piştî rawestandinê ji serî dest pê dike.":
+        "⚠ ڕاژەکار دابەشکردن قبووڵ ناکات: بە یەک بەش دادەگیرێت و دوای ڕاگرتن لە سەرەتاوە دەست پێدەکاتەوە.",
+    "Nehat vekirin:": "نەکرایەوە:",
+    "{n} pel hîn tên daxistin. Rawestîne û derkeve?\n(Paşê ji cihê lê mabûn didomin.)":
+        "{n} پەڕگە هێشتا دادەگیرێن. ڕایانبگرم و دەربچم؟\n(دواتر لەو شوێنەی ڕاوەستابوون بەردەوام دەبن.)",
+    "Lînka nû": "بەستەری نوێ", "Lînk (URL)": "بەستەر (URL)", "Peldank": "بوخچە", "Hejmara parçeyan": "ژمارەی بەشەکان",
+    "Paşê": "دواتر", "⬇  Daxe": "⬇  دایبگرە", "Agahî tên girtin…": "زانیاری وەردەگیرێت…",
+    "parçekirin: erê ✔": "دابەشکردن: بەڵێ ✔", "server parçekirinê qebûl nake (1 parçe)": "ڕاژەکار دابەشکردن قبووڵ ناکات (1 بەش)",
+    "Lînkeke rast binivîse (bi http:// an https:// dest pê dike).": "بەستەرێکی دروست بنووسە (بە http:// یان https:// دەست پێدەکات).",
+    "Nehat tomarkirin:": "پاشەکەوت نەکرا:", "{n} daxistin dê ji lîsteyê werin rakirin.": "{n} داگرتن لە لیستەکە لادەبرێن.",
+    "Pelên qediyayî ji komputerê jî jê bibe": "پەڕگە تەواوبووەکان لە کۆمپیوتەریش بسڕەوە", "Betal": "پاشگەزبوونەوە", "Mîheng": "ڕێکخستنەکان",
+    "Peldanka daxistinan": "بوخچەی داگرتنەکان", "Hejmara parçeyan ji bo her pelî (1–32)": "ژمارەی بەشەکان بۆ هەر پەڕگەیەک (1–32)",
+    "Çend pel bi hev re werin daxistin": "چەند پەڕگە پێکەوە دابگیرێن",
+    "Gava lînka pelekî kopî bikim, bixwe bipirse": "کاتێک بەستەری پەڕگەیەک کۆپی دەکەم، خۆکارانە بپرسە",
+    "Daxistinên ji Chrome: berî daxistinê bipirse (navê pelî, peldank)": "داگرتنەکانی Chrome: پێش داگرتن بپرسە (ناوی پەڕگە، بوخچە)",
+    "Bi Windowsê re dest pê bike": "لەگەڵ Windows دەست پێبکات", "Amade kir": "ئامادەکار", "Tomar bike": "پاشەکەوت بکە", "Ziman": "زمان",
+    "Li bendê": "چاوەڕوان", "Tê daxistin": "دادەگیرێت", "Rawestiyayî": "ڕاگیراوە", "Qediya": "تەواو بوو", "Xeletî": "هەڵە",
+    "Hin parçe neqediyan.": "هەندێک بەش تەواو نەبوون.", "Girêdan qut bû.": "پەیوەندی پچڕا.",
+    "Server parçe (Range) êdî qebûl nake.": "ڕاژەکار ئیتر دابەشکردن قبووڵ ناکات.", "/ç": "/چ",
+    "🧩  Pêveka Chrome": "🧩  پێوەکراوی Chrome",
+    "Pêveka Chrome saz bike": "دامەزراندنی پێوەکراوی Chrome",
+    "Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n1. Li jor rastê «Developer mode» vebike.\n2. «Load unpacked» bitikîne.\n3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\nEv tenê carekê ye. Paşê daxistinên Chrome diçin Daxînerê.": "Chrome کرایەوە و ڕێڕەوی بوخچەی پێوەکراوەکە کۆپی کرا.\n\n1. لە سەرەوەی لای ڕاست «Developer mode» چالاک بکە.\n2. کرتە لە «Load unpacked» بکە.\n3. لە پەنجەرەکەدا Ctrl+V بکە و کرتە لە «Select Folder» بکە.\n\nتەنها یەک جار پێویستە. دواتر داگرتنەکانی Chrome دەچنە Daxîner.",
+    "Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.": "Chrome نەدۆزرایەوە. Chrome بکەرەوە و chrome://extensions بنووسە. ڕێڕەوی بوخچەکە کۆپی کرا.",
 }
 
 _I = {"tr": 0, "en": 1}
@@ -86,10 +168,14 @@ _I = {"tr": 0, "en": 1}
 
 def L(s, **kw):
     """Nivîsa Kurmancî wergerîne zimanê hilbijartî."""
-    if lang != "ku":
+    if lang in _I:
         v = T.get(s)
         if v:
             s = v[_I[lang]]
+    elif lang == "diq":
+        s = DIQ.get(s, s)
+    elif lang == "ckb":
+        s = CKB.get(s, s)
     return s.format(**kw) if kw else s
 
 
@@ -97,7 +183,8 @@ def fmt_time(s):
     if s is None:
         return ""
     s = int(s)
-    h, m, x = {"ku": ("st", "dq", "ç"), "tr": ("sa", "dk", "sn"), "en": ("h", "m", "s")}[lang]
+    h, m, x = {"ku": ("st", "dq", "ç"), "diq": ("st", "dq", "sn"), "ckb": ("کاتژمێر", "خولەک", "چرکە"),
+               "tr": ("sa", "dk", "sn"), "en": ("h", "m", "s")}[lang]
     if s >= 3600:
         return f"{s // 3600} {h} {s % 3600 // 60} {m}"
     if s >= 60:
@@ -107,7 +194,9 @@ def fmt_time(s):
 
 def err(e):
     """Xeletiyên motorê: pêşgira Kurmancî wergerîne."""
-    for k, v in (("Server:", ("Sunucu:", "Server:")), ("Girêdan:", ("Bağlantı:", "Connection:"))):
-        if e.startswith(k) and lang != "ku":
-            return v[_I[lang]] + e[len(k):]
+    pre = {"Server:": {"tr": "Sunucu:", "en": "Server:", "diq": "Server:", "ckb": "ڕاژەکار:"},
+           "Girêdan:": {"tr": "Bağlantı:", "en": "Connection:", "diq": "Girêdayîş:", "ckb": "پەیوەندی:"}}
+    for k, v in pre.items():
+        if e.startswith(k) and lang in v:
+            return v[lang] + e[len(k):]
     return L(e)
