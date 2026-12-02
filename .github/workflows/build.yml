@@ -40,4 +40,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.${{ github.run_number }}
-          name: Daxîner 1.2.${{
+          name: Daxîner 1.2.${{ github.run_number }}
+          files: |
+            dist/Daxiner-Setup.exe
+            dist/Daxiner.exe
+            Daxiner-Chrome.zip
