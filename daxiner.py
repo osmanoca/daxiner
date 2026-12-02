@@ -18,6 +18,7 @@ from ziman import L
 
 APP = "Daxîner"
 VER = "1.2"
+EXT_URL = "https://github.com/osmanoca/daxiner/releases/latest/download/Daxiner-Chrome.zip"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
 EXTS = ("zip", "rar", "7z", "tar", "gz", "exe", "msi", "apk", "iso", "img", "mp4", "mkv", "avi", "mov", "webm", "mp3", "flac",
         "wav", "m4a", "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "jpg", "jpeg", "png", "gif", "bin", "dmg", "deb", "torrent")
@@ -59,7 +60,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP} — {L('daxistina bilez')}")
-        self.geometry("1020x620")
+        self.geometry("1120x640")
         self.minsize(760, 440)
         self.configure(bg=BG)
         try:
@@ -97,9 +98,9 @@ class App(tk.Tk):
         st.configure("Treeview", rowheight=28, background=CARD, fieldbackground=CARD, bordercolor=LINE)
         st.configure("Treeview.Heading", font=("Segoe UI Semibold", 10), background="#e9eef2", foreground=INK, relief="flat")
         st.map("Treeview", background=[("selected", "#dbe9ff")], foreground=[("selected", INK)])
-        st.configure("Tool.TButton", padding=(12, 7), font=("Segoe UI", 10), background=CARD, bordercolor=LINE)
+        st.configure("Tool.TButton", padding=(8, 6), font=("Segoe UI", 10), background=CARD, bordercolor=LINE)
         st.map("Tool.TButton", background=[("active", "#eaf1ff")])
-        st.configure("Acc.TButton", padding=(14, 7), font=("Segoe UI Semibold", 10), background=ACC, foreground="white", bordercolor=ACC)
+        st.configure("Acc.TButton", padding=(10, 6), font=("Segoe UI Semibold", 10), background=ACC, foreground="white", bordercolor=ACC)
         st.map("Acc.TButton", background=[("active", "#1a5fd0")])
         st.configure("Horizontal.TProgressbar", troughcolor="#e6ebef", background=ACC, bordercolor="#e6ebef", lightcolor=ACC, darkcolor=ACC)
 
@@ -114,16 +115,16 @@ class App(tk.Tk):
                       bg=(ACC if on else INK), fg=("white" if on else "#c9d6df"), activebackground="#2b4152", activeforeground="white",
                       command=lambda c=code: self.set_lang(c)).pack(side="right", padx=(3, 0))
         tk.Label(top, text="🌐", bg=INK, fg="#c9d6df").pack(side="right", padx=(0, 4))
-        tk.Button(top, text=L("🧩  Pêveka Chrome"), relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
-                  bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
-                  command=self.install_ext).pack(side="right", padx=(0, 16))
+        for txt, cmd in ((L("🧩  Pêveka Chrome"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
+            tk.Button(top, text=txt, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
+                      bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
+                      command=cmd).pack(side="right", padx=(0, 8))
         bar = tk.Frame(self, bg=BG, padx=12, pady=10)
         bar.pack(fill="x")
         ttk.Button(bar, text=L("➕  Lînka nû"), style="Acc.TButton", command=self.add_dialog).pack(side="left")
         for txt, cmd in ((L("▶  Bidomîne"), self.resume_sel), (L("⏸  Rawestîne"), self.pause_sel), (L("🗑  Jê bibe"), self.delete_sel),
                          (L("📂  Peldank"), self.folder_sel), (L("⏯  Hemûyan bidomîne"), self.resume_all), (L("⏹  Hemûyan rawestîne"), self.pause_all)):
             ttk.Button(bar, text=txt, style="Tool.TButton", command=cmd).pack(side="left", padx=(8, 0))
-        ttk.Button(bar, text=L("⚙  Mîheng"), style="Tool.TButton", command=self.settings).pack(side="right")
 
         mid = tk.Frame(self, bg=BG, padx=12)
         mid.pack(fill="both", expand=True)
@@ -172,7 +173,14 @@ class App(tk.Tk):
         try:
             if os.path.isdir(dst):
                 shutil.rmtree(dst, ignore_errors=True)
-            shutil.copytree(src, dst)
+            if os.path.isfile(os.path.join(src, "manifest.json")):
+                shutil.copytree(src, dst)
+            else:                                  # di exe de tune ye: ji GitHubê daxe
+                import io
+                import urllib.request
+                import zipfile
+                data = urllib.request.urlopen(EXT_URL, timeout=30).read()
+                zipfile.ZipFile(io.BytesIO(data)).extractall(dst)
         except Exception as e:
             messagebox.showerror(APP, f"{L('Nehat tomarkirin:')} {e}")
             return
