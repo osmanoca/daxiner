@@ -20,20 +20,24 @@ jobs:
       - name: Îkon
         run: python make_icon.py
       - name: Ava bike
-        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." daxiner.py
+        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "peveka-chrome;peveka-chrome" daxiner.py
       - name: Pêveka Chrome
         run: Compress-Archive -Path peveka-chrome\* -DestinationPath Daxiner-Chrome.zip
+      - name: Sazker (Setup)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          $env:DAXINER_VER = "1.2.${{ github.run_number }}"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" daxiner.iss
       - uses: actions/upload-artifact@v4
         with:
           name: Daxiner-exe
           path: |
+            dist/Daxiner-Setup.exe
             dist/Daxiner.exe
             Daxiner-Chrome.zip
       - name: Weşan (Releases)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: Daxîner 1.1.${{ github.run_number }}
-          files: |
-            dist/Daxiner.exe
-            Daxiner-Chrome.zip
+          tag_name: v1.2.${{ github.run_number }}
+          name: Daxîner 1.2.${{
