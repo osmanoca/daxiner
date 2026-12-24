@@ -82,8 +82,16 @@ T = {
     "/ç": ("/sn", "/s"),
     "🧩  Pêveka Chrome": ("🧩  Chrome eklentisi", "🧩  Chrome extension"),
     "Pêveka Chrome saz bike": ("Chrome eklentisini kur", "Install the Chrome extension"),
-    "Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n1. Li jor rastê «Developer mode» vebike.\n2. «Load unpacked» bitikîne.\n3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\nEv tenê carekê ye. Paşê daxistinên Chrome diçin Daxînera Mamoste.": ("Chrome açıldı ve eklenti klasörünün yolu kopyalandı.\n\n1. Sağ üstte «Geliştirici modu»nu açın.\n2. «Paketlenmemiş öğe yükle»ye tıklayın.\n3. Açılan pencerede Ctrl+V yapıp «Klasör Seç»e tıklayın.\n\nBu yalnızca bir kez yapılır. Sonra Chrome indirmeleri Daxînera Mamoste'ye gider.", "Chrome has opened and the extension folder path has been copied.\n\n1. Turn on «Developer mode» at the top right.\n2. Click «Load unpacked».\n3. In the window that opens, press Ctrl+V and click «Select Folder».\n\nYou only do this once. After that, Chrome downloads go to Daxînera Mamoste."),
-    "Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.": ("Chrome bulunamadı. Chrome'u açıp chrome://extensions yazın. Klasör yolu kopyalandı.", "Chrome was not found. Open Chrome and type chrome://extensions. The folder path has been copied."),
+    # rêberê pêvekê
+    'Chrome nehat dîtin: bi xwe veke.': ('Chrome bulunamadı: kendiniz açın.', 'Chrome was not found: open it yourself.'),
+    'Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).': ("Chrome'da sağ üstteki ⋮ simgesine tıklayın, sonra «Uzantılar» → «Uzantıları yönet».", 'In Chrome, click ⋮ at the top right, then «Extensions» → «Manage extensions».'),
+    'Li jor rastê «Geliştirici modu» (Developer mode) vebike.': ('Sağ üstte «Geliştirici modu»nu açın.', 'Turn on «Developer mode» at the top right.'),
+    'Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne.': ('Sol üstte «Paketlenmemiş öğe yükle»ye tıklayın.', 'Click «Load unpacked» at the top left.'),
+    'Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.': ("Açılan pencerede Ctrl+V yapın, Enter'a basın ve «Klasör Seç»e tıklayın.", 'In the window that opens, press Ctrl+V, then Enter, and click «Select Folder».'),
+    'Rêya peldankê hatiye kopîkirin:': ('Klasör yolu kopyalandı:', 'The folder path has been copied:'),
+    'Rêyê dîsa kopî bike': ('Yolu yeniden kopyala', 'Copy the path again'),
+    'Hate kopîkirin': ('Kopyalandı', 'Copied'),
+    'Qediya, bigire': ('Bitti, kapat', 'Done, close'),
     # vîdeo
     'Vîdeo daxe': ('Video indir', 'Download videos'),
     'Lîste tê girtin…': ('Liste alınıyor…', 'Getting the list…'),
@@ -144,8 +152,6 @@ DIQ = {
     "Server parçe (Range) êdî qebûl nake.": "Server parçe (Range) nika qebul nêkeno.", "/ç": "/s",
     "🧩  Pêveka Chrome": "🧩  Pêvekê Chrome",
     "Pêveka Chrome saz bike": "Pêvekê Chrome bar bike",
-    "Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n1. Li jor rastê «Developer mode» vebike.\n2. «Load unpacked» bitikîne.\n3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\nEv tenê carekê ye. Paşê daxistinên Chrome diçin Daxînera Mamoste.": "Chrome abî û rayîrê klasorê pêvekî kopya bî.\n\n1. Cor de, raşt de «Developer mode» ake.\n2. «Load unpacked» bitikne.\n3. Pencereyo ke abeno, tede Ctrl+V bike û «Select Folder» bitikne.\n\nNo tena yew rey o. Badê cû ronayîşê Chrome şinê Daxînera Mamoste.",
-    "Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.": "Chrome nêame dîyene. Chrome ake û chrome://extensions binuse. Rayîrê klasorî kopya bî.",
     'Vîdeo daxe': 'Vîdeo rone',
     'Lîste tê girtin…': 'Lîste yena girewtene…',
     'Lîste nehat girtin': 'Lîste nêame girewtene',
@@ -168,6 +174,15 @@ DIQ = {
     'Di vê kanalê de vîdeo tune ne.': 'Nê kanalî de vîdeoyî çinê yê.',
     'Ev vîdeo êdî tune ye an li vir nayê dayîn.': 'No vîdeo êdî çin o ya zî tîya nêdîyeno.',
     'Ji bo vê vîdeoyê têketina hesabê lazim e.': 'Seba nê vîdeoyî cikewtişê hesabî lazim o.',
+    'Chrome nehat dîtin: bi xwe veke.': 'Chrome nêame dîyene: ti bi xo ake.',
+    'Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).': 'Chrome de, cor de raşt de ⋮ bitikne, badê cû «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).',
+    'Li jor rastê «Geliştirici modu» (Developer mode) vebike.': 'Cor de raşt de «Geliştirici modu» (Developer mode) ake.',
+    'Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne.': 'Cor de çep de «Paketlenmemiş öğe yükle» (Load unpacked) bitikne.',
+    'Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.': 'Pencereyo ke abeno, tede Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikne.',
+    'Rêya peldankê hatiye kopîkirin:': 'Rayîrê klasorî kopya bî:',
+    'Rêyê dîsa kopî bike': 'Rayîrî reyna kopya bike',
+    'Hate kopîkirin': 'Kopya bî',
+    'Qediya, bigire': 'Qedîya, racne',
 }
 
 CKB = {
@@ -204,8 +219,6 @@ CKB = {
     "Server parçe (Range) êdî qebûl nake.": "ڕاژەکار ئیتر دابەشکردن قبووڵ ناکات.", "/ç": "/چ",
     "🧩  Pêveka Chrome": "🧩  پێوەکراوی Chrome",
     "Pêveka Chrome saz bike": "دامەزراندنی پێوەکراوی Chrome",
-    "Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n1. Li jor rastê «Developer mode» vebike.\n2. «Load unpacked» bitikîne.\n3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\nEv tenê carekê ye. Paşê daxistinên Chrome diçin Daxînera Mamoste.": "Chrome کرایەوە و ڕێڕەوی بوخچەی پێوەکراوەکە کۆپی کرا.\n\n1. لە سەرەوەی لای ڕاست «Developer mode» چالاک بکە.\n2. کرتە لە «Load unpacked» بکە.\n3. لە پەنجەرەکەدا Ctrl+V بکە و کرتە لە «Select Folder» بکە.\n\nتەنها یەک جار پێویستە. دواتر داگرتنەکانی Chrome دەچنە Daxînera Mamoste.",
-    "Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.": "Chrome نەدۆزرایەوە. Chrome بکەرەوە و chrome://extensions بنووسە. ڕێڕەوی بوخچەکە کۆپی کرا.",
     'Vîdeo daxe': 'داگرتنی ڤیدیۆ',
     'Lîste tê girtin…': 'لیستەکە وەردەگیرێت…',
     'Lîste nehat girtin': 'لیستەکە وەرنەگیرا',
@@ -228,6 +241,15 @@ CKB = {
     'Di vê kanalê de vîdeo tune ne.': 'لەم کەناڵەدا ڤیدیۆ نییە.',
     'Ev vîdeo êdî tune ye an li vir nayê dayîn.': 'ئەم ڤیدیۆیە چیتر نییە یان لێرە بەردەست نییە.',
     'Ji bo vê vîdeoyê têketina hesabê lazim e.': 'بۆ ئەم ڤیدیۆیە چوونەژوورەوەی هەژمار پێویستە.',
+    'Chrome nehat dîtin: bi xwe veke.': 'Chrome نەدۆزرایەوە: خۆت بیکەرەوە.',
+    'Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).': 'لە Chrome، لە سەرەوەی لای ڕاست کرتە لە ⋮ بکە، پاشان «Uzantılar» ← «Uzantıları yönet» (Extensions ← Manage extensions).',
+    'Li jor rastê «Geliştirici modu» (Developer mode) vebike.': 'لە سەرەوەی لای ڕاست «Geliştirici modu» (Developer mode) چالاک بکە.',
+    'Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne.': 'لە سەرەوەی لای چەپ کرتە لە «Paketlenmemiş öğe yükle» (Load unpacked) بکە.',
+    'Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.': 'لەو پەنجەرەیەی دەکرێتەوە Ctrl+V بکە، Enter بکە و کرتە لە «Klasör Seç» (Select Folder) بکە.',
+    'Rêya peldankê hatiye kopîkirin:': 'ڕێڕەوی بوخچەکە کۆپی کراوە:',
+    'Rêyê dîsa kopî bike': 'ڕێڕەوەکە دووبارە کۆپی بکە',
+    'Hate kopîkirin': 'کۆپی کرا',
+    'Qediya, bigire': 'تەواو بوو، دایبخە',
 }
 
 _I = {"tr": 0, "en": 1}

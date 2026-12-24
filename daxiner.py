@@ -75,6 +75,7 @@ class App(tk.Tk):
         self.items = self.store.load()
         self.dirty = False
         self.last_clip = ""
+        self.guide = None
         self._style()
         self._build()
         for d in self.items:
@@ -166,7 +167,7 @@ class App(tk.Tk):
         self.bind("<Control-v>", lambda e: self.add_dialog(self._clip()) if self.focus_get() in (self, self.tree) else None)
 
     def install_ext(self):
-        """Pêveka Chrome: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê û chrome://extensions vedike."""
+        """Pêveka Chrome: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê, Chrome vedike û rêberê nîşan dide."""
         base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
         src, dst = os.path.join(base, "peveka-chrome"), os.path.join(appdata(), "peveka-chrome")
         near = os.path.join(os.path.dirname(sys.executable), "peveka-chrome")   # bi sazkerê hatiye danîn
@@ -198,16 +199,12 @@ class App(tk.Tk):
                 break
         if exe:
             try:
-                subprocess.Popen([exe, "chrome://extensions"])
+                subprocess.Popen([exe])      # Chrome "chrome://extensions" ji derve qebûl nake: rêber rê nîşan dide
             except Exception:
                 exe = None
-        msg = L("Chrome vebû û navnîşana peldanka pêvekê hate kopîkirin.\n\n"
-                "1. Li jor rastê «Developer mode» vebike.\n"
-                "2. «Load unpacked» bitikîne.\n"
-                "3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\n"
-                "Ev tenê carekê ye. Paşê daxistinên Chrome diçin Daxînera Mamoste.") if exe else \
-            L("Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.")
-        messagebox.showinfo(L("Pêveka Chrome saz bike"), msg + "\n\n" + dst)
+        if self.guide and self.guide.winfo_exists():
+            self.guide.destroy()
+        self.guide = ExtGuide(self, dst, bool(exe))
 
     def set_lang(self, code):
         if code == ziman.lang:
@@ -222,6 +219,10 @@ class App(tk.Tk):
         self.title(f"{APP} — {L('daxistina bilez')}")
         self._build()
         self._fill()
+        if self.guide and self.guide.winfo_exists():
+            dst, found = self.guide.path, self.guide.found
+            self.guide.destroy()
+            self.guide = ExtGuide(self, dst, found)
         try:
             self.tree.selection_set([i for i in sel if self.tree.exists(i)])
         except Exception:
@@ -520,6 +521,68 @@ class Dialog(tk.Toplevel):
 
     def label(self, t, **kw):
         return tk.Label(self, text=t, bg=CARD, fg=kw.pop("fg", INK), anchor="w", justify="left", **kw)
+
+
+def work_area(w):
+    """Cihê ekranê bê taskbar: (çep, jor, rast, jêr)."""
+    if sys.platform.startswith("win"):
+        try:
+            import ctypes
+            from ctypes import wintypes
+            r = wintypes.RECT()
+            if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0):      # SPI_GETWORKAREA
+                return r.left, r.top, r.right, r.bottom
+        except Exception:
+            pass
+    return 0, 0, w.winfo_screenwidth(), w.winfo_screenheight()
+
+
+class ExtGuide(tk.Toplevel):
+    """Rêberê sazkirina pêveka Chrome: li koşeya jêr a rastê, li ser hemû paceyan, heta ku bikarhêner bigire.
+
+    Ne "transient" e û "grab" nake: divê bikarhêner bikaribe di Chrome de bixebite û rêber li ber çavan bimîne.
+    """
+
+    def __init__(self, app, path, found):
+        super().__init__(app)
+        self.app, self.path, self.found = app, path, found
+        self.title(L("Pêveka Chrome saz bike"))
+        self.configure(bg=CARD, padx=16, pady=12, highlightthickness=2, highlightbackground=ACC)
+        self.resizable(False, False)
+        self.attributes("-topmost", True)
+
+        def lbl(master, t, **kw):
+            return tk.Label(master, text=t, bg=CARD, fg=kw.pop("fg", INK), anchor="w", justify="left", **kw)
+        if not found:
+            lbl(self, L("Chrome nehat dîtin: bi xwe veke."), fg=RED).pack(fill="x", pady=(0, 6))
+        for n, t in enumerate((L("Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
+                               L("Li jor rastê «Geliştirici modu» (Developer mode) vebike."),
+                               L("Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne."),
+                               L("Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.")), 1):
+            f = tk.Frame(self, bg=CARD)
+            f.pack(fill="x", pady=3)
+            tk.Label(f, text=str(n), bg=ACC, fg="white", width=2, font=("Segoe UI Semibold", 10)).pack(side="left", anchor="n", padx=(0, 10))
+            lbl(f, t, wraplength=330, font=("Segoe UI", 10)).pack(side="left", fill="x")
+        lbl(self, L("Rêya peldankê hatiye kopîkirin:"), fg=MUTED, font=("Segoe UI", 9)).pack(fill="x", pady=(8, 2))
+        e = ttk.Entry(self)
+        e.insert(0, path)
+        e.config(state="readonly")
+        e.pack(fill="x")
+        b = tk.Frame(self, bg=CARD)
+        b.pack(fill="x", pady=(10, 0))
+        ttk.Button(b, text=L("Qediya, bigire"), style="Acc.TButton", command=self.destroy).pack(side="right")
+        self.b_copy = ttk.Button(b, text=L("Rêyê dîsa kopî bike"), style="Tool.TButton", command=self.copy)
+        self.b_copy.pack(side="right", padx=8)
+        self.update_idletasks()
+        _, _, r, btm = work_area(self)
+        self.geometry(f"+{max(0, r - self.winfo_reqwidth() - 24)}+{max(0, btm - self.winfo_reqheight() - 56)}")     # 56: sernavê paceyê
+        self.lift()
+
+    def copy(self):
+        self.app.clipboard_clear()
+        self.app.clipboard_append(self.path)
+        self.app.last_clip = self.path
+        self.b_copy.config(text=L("Hate kopîkirin") + " ✔")
 
 
 class AddDialog(Dialog):

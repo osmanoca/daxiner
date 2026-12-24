@@ -13,11 +13,12 @@ Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 - **Daxiner-Setup.exe**: bername û pêveka Chrome bi hev re saz dike.
 
 ## Pêveka Chrome saz bike
-Di Daxînera Mamoste de li jor **🧩 Pêveka Chrome** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe û rêya peldankê tê kopîkirin:
-1. Li jor rastê **Developer mode** vebike.
-2. **Load unpacked** bitikîne.
-3. **Ctrl+V** → **Select Folder**.
-4. Daxînera Mamoste vekirî be: êdî daxistinên Chrome diçin Daxînera Mamoste. Eger Daxînera Mamoste girtî be, Chrome bi xwe dadixe.
+Di Daxînera Mamoste de li jor **🧩 Pêveka Chrome** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe, rêya peldankê tê kopîkirin û rêber li koşeyê li ser hemû paceyan dimîne:
+1. Li jor rastê **⋮** → **Uzantılar** → **Uzantıları yönet** (Extensions → Manage extensions).
+2. Li jor rastê **Geliştirici modu** (Developer mode) vebike.
+3. Li jor çepê **Paketlenmemiş öğe yükle** (Load unpacked) bitikîne.
+4. **Ctrl+V**, **Enter** → **Klasör Seç** (Select Folder).
+5. Daxînera Mamoste vekirî be: êdî daxistinên Chrome diçin Daxînera Mamoste. Eger Daxînera Mamoste girtî be, Chrome bi xwe dadixe.
 
 ## .exe
 Ev depo bi GitHub Actions `Daxiner.exe` çêdike: **Actions → Daxiner.exe ava bike**, an jî beşa **Releases**.
