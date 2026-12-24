@@ -18,7 +18,7 @@ import video
 import ziman
 from ziman import L
 
-APP = "Daxîner"
+APP = "Daxînera Mamoste"
 VER = "1.2"
 EXT_URL = "https://github.com/osmanoca/daxiner/releases/latest/download/Daxiner-Chrome.zip"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
@@ -205,7 +205,7 @@ class App(tk.Tk):
                 "1. Li jor rastê «Developer mode» vebike.\n"
                 "2. «Load unpacked» bitikîne.\n"
                 "3. Di pencereya ku vedibe de Ctrl+V bike û «Select Folder» bitikîne.\n\n"
-                "Ev tenê carekê ye. Paşê daxistinên Chrome diçin Daxînerê.") if exe else \
+                "Ev tenê carekê ye. Paşê daxistinên Chrome diçin Daxînera Mamoste.") if exe else \
             L("Chrome nehat dîtin. Chrome veke û chrome://extensions binivîse. Navnîşana peldankê hate kopîkirin.")
         messagebox.showinfo(L("Pêveka Chrome saz bike"), msg + "\n\n" + dst)
 

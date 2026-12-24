@@ -1,4 +1,4 @@
-# Daxîner
+# Daxînera Mamoste
 
 Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 
@@ -8,16 +8,16 @@ Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 - Gava tu lînka pelekî (zip, exe, mp4, pdf…) kopî bikî, bixwe dipirse.
 - Çend pel bi hev re (rêza li bendê), lez û dema mayî, xêza parçeyan.
 - **YouTube û TikTok**: lînka playlistekê, kanalekê an vîdeoyekê deyne; vîdeoyan hilbijêre û hemû bi hev re dakevin (heta kalîteya herî baş, an tenê MP3). Cara ewil amûrên [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg û deno bixwe tên daxistin.
-- **Pêveka Chrome**: gava tu di Chrome de li daxistinekê bitikînî, Daxîner wê digire.
+- **Pêveka Chrome**: gava tu di Chrome de li daxistinekê bitikînî, Daxînera Mamoste wê digire.
 - Ziman: **Kurmancî · Zazakî · Soranî · Türkçe · English**.
 - **Daxiner-Setup.exe**: bername û pêveka Chrome bi hev re saz dike.
 
 ## Pêveka Chrome saz bike
-Di Daxînerê de li jor **🧩 Pêveka Chrome** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe û rêya peldankê tê kopîkirin:
+Di Daxînera Mamoste de li jor **🧩 Pêveka Chrome** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe û rêya peldankê tê kopîkirin:
 1. Li jor rastê **Developer mode** vebike.
 2. **Load unpacked** bitikîne.
 3. **Ctrl+V** → **Select Folder**.
-4. Daxîner vekirî be: êdî daxistinên Chrome diçin Daxînerê. Eger Daxîner girtî be, Chrome bi xwe dadixe.
+4. Daxînera Mamoste vekirî be: êdî daxistinên Chrome diçin Daxînera Mamoste. Eger Daxînera Mamoste girtî be, Chrome bi xwe dadixe.
 
 ## .exe
 Ev depo bi GitHub Actions `Daxiner.exe` çêdike: **Actions → Daxiner.exe ava bike**, an jî beşa **Releases**.

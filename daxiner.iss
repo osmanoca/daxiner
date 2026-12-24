@@ -6,12 +6,13 @@
 
 [Setup]
 AppId={{6F1B6C1E-4C7B-4E0E-9B7A-DA51E2A0D0A1}
-AppName=Daxîner
+AppName=Daxînera Mamoste
 AppVersion={#AppVer}
 AppPublisher=Ahmet Acar
 DefaultDirName={localappdata}\Programs\Daxiner
-DefaultGroupName=Daxîner
+DefaultGroupName=Daxînera Mamoste
 DisableProgramGroupPage=yes
+UsePreviousGroup=no
 PrivilegesRequired=lowest
 OutputDir=dist
 OutputBaseFilename=Daxiner-Setup
@@ -33,8 +34,8 @@ tr.Auto=Windows ile başlat / Bi Windowsê re dest pê bike
 en.Auto=Start with Windows / Bi Windowsê re dest pê bike
 tr.Ext=Chrome eklentisini kur / Pêveka Chrome saz bike
 en.Ext=Install the Chrome extension / Pêveka Chrome saz bike
-tr.Open=Daxîner'i aç / Daxînerê veke
-en.Open=Open Daxîner / Daxînerê veke
+tr.Open=Daxînera Mamoste'yi aç / Daxînera Mamoste veke
+en.Open=Open Daxînera Mamoste / Daxînera Mamoste veke
 
 [Tasks]
 Name: "desktop"; Description: "{cm:Desk}"
@@ -44,10 +45,17 @@ Name: "auto"; Description: "{cm:Auto}"
 Source: "dist\Daxiner.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "peveka-chrome\*"; DestDir: "{app}\peveka-chrome"; Flags: ignoreversion recursesubdirs
 
+[InstallDelete]
+; kurteriyên bi navê kevn (heta 1.2.7 "Daxîner")
+Type: files; Name: "{userprograms}\Daxîner\Daxîner.lnk"
+Type: files; Name: "{userprograms}\Daxîner\Daxîner — Chrome.lnk"
+Type: dirifempty; Name: "{userprograms}\Daxîner"
+Type: files; Name: "{userdesktop}\Daxîner.lnk"
+
 [Icons]
-Name: "{group}\Daxîner"; Filename: "{app}\Daxiner.exe"
-Name: "{group}\Daxîner — Chrome"; Filename: "{app}\Daxiner.exe"; Parameters: "--peveka"
-Name: "{userdesktop}\Daxîner"; Filename: "{app}\Daxiner.exe"; Tasks: desktop
+Name: "{group}\Daxînera Mamoste"; Filename: "{app}\Daxiner.exe"
+Name: "{group}\Daxînera Mamoste — Chrome"; Filename: "{app}\Daxiner.exe"; Parameters: "--peveka"
+Name: "{userdesktop}\Daxînera Mamoste"; Filename: "{app}\Daxiner.exe"; Tasks: desktop
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Daxiner"; ValueData: """{app}\Daxiner.exe"" --veşartî"; Tasks: auto; Flags: uninsdeletevalue
