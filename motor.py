@@ -110,6 +110,9 @@ class Download:
 
     @classmethod
     def from_dict(cls, d):
+        if d.get("cure") == "video":
+            import video
+            return video.VideoDownload.from_dict(d)
         st = d.get("status", LI_BENDE)
         if st == TE_DAXISTIN:
             st = RAWESTIYAYI          # bername hatibû girtin
@@ -164,6 +167,14 @@ class Download:
         elif self.status == LI_BENDE:
             self.status = RAWESTIYAYI
             self._notify()
+
+    def clean(self):
+        """Pelê nîvco (.part) jê dibe."""
+        try:
+            if os.path.exists(self.path + ".part"):
+                os.remove(self.path + ".part")
+        except OSError:
+            pass
 
     def _run(self):
         try:

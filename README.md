@@ -7,6 +7,7 @@ Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 - Girêdan qut bibe, bixwe dîsa diceribîne.
 - Gava tu lînka pelekî (zip, exe, mp4, pdf…) kopî bikî, bixwe dipirse.
 - Çend pel bi hev re (rêza li bendê), lez û dema mayî, xêza parçeyan.
+- **YouTube û TikTok**: lînka playlistekê, kanalekê an vîdeoyekê deyne; vîdeoyan hilbijêre û hemû bi hev re dakevin (heta kalîteya herî baş, an tenê MP3). Cara ewil amûrên [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg û deno bixwe tên daxistin.
 - **Pêveka Chrome**: gava tu di Chrome de li daxistinekê bitikînî, Daxîner wê digire.
 - Ziman: **Kurmancî · Zazakî · Soranî · Türkçe · English**.
 - **Daxiner-Setup.exe**: bername û pêveka Chrome bi hev re saz dike.

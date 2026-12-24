@@ -2,6 +2,7 @@
 Pel bi çend parçeyan bi hev re tên daxistin; rawestandin, domandin û girtina lînkan ji clipboardê.
 """
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import motor
 import pira
+import video
 import ziman
 from ziman import L
 
@@ -283,7 +285,10 @@ class App(tk.Tk):
                 elif m["type"] == "add":
                     extra = {"Referer": m.get("referer", ""), "Cookie": m.get("cookie", "")}
                     self.last_clip = m["url"]
-                    if self.cfg.get("ask", True) and m.get("ask", True):
+                    if video.is_video(m["url"]):
+                        self.bring_front()
+                        VideoDialog(self, m["url"])
+                    elif self.cfg.get("ask", True) and m.get("ask", True):
                         self.bring_front()
                         AddDialog(self, m["url"], name=m.get("name", ""), extra=extra)
                     else:
@@ -372,12 +377,23 @@ class App(tk.Tk):
             t = self._clip()
             if t and t != self.last_clip:
                 self.last_clip = t
-                if looks_like_download(t) and not any(d.url == t for d in self.items) and self.grab_current() is None:
+                if (looks_like_download(t) or video.is_video(t)) and not any(d.url == t for d in self.items) and self.grab_current() is None:
                     self.add_dialog(t)
         self.after(1200, self._clip_loop)
 
     def add_dialog(self, url=""):
-        AddDialog(self, url or (self._clip() if re.match(r"^https?://", self._clip() or "") else ""))
+        url = url or (self._clip() if re.match(r"^https?://", self._clip() or "") else "")
+        (VideoDialog if video.is_video(url) else AddDialog)(self, url)
+
+    def add_videos(self, videos, folder, quality):
+        """videos: [(vîdeo, stem)]. Hemû dikevin rêza li bendê."""
+        now = time.time()
+        for i, (v, stem) in enumerate(videos):
+            d = video.VideoDownload(v["url"], os.path.join(folder, stem), quality, parts_n=int(self.cfg.get("parts", 24)), added=now + i / 1000)
+            d.on_change = self._changed
+            self.items.append(d)
+            self.tree.insert("", 0, iid=d.id, values=self._row(d)[0])
+        self.dirty = True
 
     def add(self, url, folder, name, parts, info=None, start=True, extra=None):
         path = motor.unique_path(os.path.join(folder, motor.safe_name(name)))
@@ -414,11 +430,7 @@ class App(tk.Tk):
         for d in self._sel():
             if d.status == motor.TE_DAXISTIN:
                 continue
-            try:
-                if os.path.exists(d.path + ".part"):
-                    os.remove(d.path + ".part")
-            except Exception:
-                pass
+            d.clean()
             d.parts, d.status, d.error, d.done_at = [], motor.LI_BENDE, "", None
         self.dirty = True
 
@@ -457,9 +469,8 @@ class App(tk.Tk):
             self.update()
             time.sleep(0.05)
         for d in s:
+            d.clean()
             try:
-                if os.path.exists(d.path + ".part"):
-                    os.remove(d.path + ".part")
                 if dlg.result and d.status == motor.QEDIYA and os.path.exists(d.path):
                     os.remove(d.path)
             except Exception:
@@ -561,6 +572,10 @@ class AddDialog(Dialog):
         url = self.e_url.get().strip()
         if not re.match(r"^https?://", url) or getattr(self, "_checking", "") == url:
             return
+        if video.is_video(url):               # playlist, kanal an vîdeo: pencereya vîdeoyan
+            self.destroy()
+            VideoDialog(self.app, url)
+            return
         self._checking = url
         self.i_lbl.config(text=L("Agahî tên girtin…"), fg=MUTED)
 
@@ -588,6 +603,10 @@ class AddDialog(Dialog):
         if not re.match(r"^https?://", url):
             messagebox.showwarning(APP, L("Lînkeke rast binivîse (bi http:// an https:// dest pê dike)."), parent=self)
             return
+        if video.is_video(url):
+            self.destroy()
+            VideoDialog(self.app, url)
+            return
         folder = self.e_dir.get().strip() or self.app.cfg["folder"]
         name = self.e_name.get().strip()
         info = self.info if self.info and self._checking == url else None
@@ -599,6 +618,143 @@ class AddDialog(Dialog):
         except ValueError:
             parts = 24
         self.app.add(url, folder, name, parts, info, start, self.extra if url == self._url0 else None)
+        self.destroy()
+
+
+class VideoDialog(Dialog):
+    """Vîdeoyên playlistekê an kanalekê nîşan dide; yên hilbijartî dikevin rêzê."""
+
+    def __init__(self, app, url):
+        super().__init__(app, L("Vîdeo daxe"))
+        self.videos, self.on, self.q, self.stop = [], set(), queue.Queue(), threading.Event()
+        self.have = {d.url for d in app.items}
+        self.label(url if len(url) < 95 else url[:92] + "…", fg=MUTED).grid(row=0, column=0, columnspan=3, sticky="w")
+        self.t_lbl = self.label(L("Lîste tê girtin…"), font=("Segoe UI Semibold", 11))
+        self.t_lbl.grid(row=1, column=0, columnspan=3, sticky="w", pady=(2, 6))
+        f = tk.Frame(self, bg=CARD)
+        f.grid(row=2, column=0, columnspan=3, sticky="we")
+        self.tree = ttk.Treeview(f, columns=("on", "nav", "dem"), show="headings", height=13, selectmode="browse")
+        for c, t, w, a in (("on", "✔", 40, "center"), ("nav", L("Navê vîdeoyê"), 560, "w"), ("dem", L("Dirêjî"), 80, "e")):
+            self.tree.heading(c, text=t)
+            self.tree.column(c, width=w, anchor=a, stretch=(c == "nav"))
+        sb = ttk.Scrollbar(f, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+        self.tree.tag_configure("have", foreground=MUTED)
+        self.tree.bind("<Button-1>", self._click)
+        self.tree.bind("<space>", lambda e: self._toggle(self.tree.focus()))
+        r = tk.Frame(self, bg=CARD)
+        r.grid(row=3, column=0, columnspan=3, sticky="we", pady=8)
+        ttk.Button(r, text=L("Hemû"), style="Tool.TButton", command=lambda: self._all(True)).pack(side="left")
+        ttk.Button(r, text=L("Tu yek"), style="Tool.TButton", command=lambda: self._all(False)).pack(side="left", padx=8)
+        self.names = [L(n) for n, _ in video.QUALITY]
+        self.cb = ttk.Combobox(r, values=self.names, state="readonly", width=18)
+        qs = [v for _, v in video.QUALITY]
+        self.cb.current(qs.index(app.cfg.get("video_q", 0)) if app.cfg.get("video_q", 0) in qs else 0)
+        self.cb.pack(side="right")
+        tk.Label(r, text=L("Kalîte"), bg=CARD, fg=INK).pack(side="right", padx=8)
+        self.label(L("Peldank")).grid(row=4, column=0, columnspan=3, sticky="w")
+        self.e_dir = ttk.Entry(self, width=80)
+        self.e_dir.grid(row=5, column=0, columnspan=2, sticky="we", pady=(2, 8))
+        self.e_dir.insert(0, app.cfg["folder"])
+        ttk.Button(self, text="…", width=4, command=self.pick).grid(row=5, column=2, sticky="e", padx=(6, 0), pady=(2, 8))
+        self.i_lbl = self.label("", fg=MUTED, wraplength=440)
+        self.i_lbl.grid(row=6, column=0, sticky="w")
+        b = tk.Frame(self, bg=CARD)
+        b.grid(row=6, column=1, columnspan=2, sticky="e")
+        ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
+        self.b_ok = ttk.Button(b, text=L("⬇  Daxe"), style="Acc.TButton", command=self.ok, state="disabled")
+        self.b_ok.pack(side="right")
+        self.grid_columnconfigure(0, weight=1)
+        self.center()
+        threading.Thread(target=self._work, args=(url,), daemon=True).start()
+        self._poll()
+
+    def destroy(self):
+        self.stop.set()
+        super().destroy()
+
+    pick = AddDialog.pick
+
+    def _work(self, url):                       # di threadê de: tenê bi rêya queue bi pencereyê re diaxive
+        try:
+            video.list_videos(url, lambda v: self.q.put(("v", v)), lambda *a: self.q.put(("p", a)), self.stop)
+            self.q.put(("end", ""))
+        except Exception as e:
+            self.q.put(("end", motor._err(e)))
+
+    def _poll(self):
+        if not self.winfo_exists():
+            return
+        try:
+            for _ in range(200):
+                k, x = self.q.get_nowait()
+                if k == "v":
+                    self._add(x)
+                elif k == "p":
+                    name, got, total = x
+                    self.i_lbl.config(text=f"{L('Cara ewil amûr tên daxistin:')} {name} · {motor.fmt_size(got)} / {motor.fmt_size(total or -1)}")
+                else:
+                    self._end(x)
+                    return
+        except queue.Empty:
+            pass
+        self._count(L("Lîste tê girtin…") if self.videos else None)
+        self.after(150, self._poll)
+
+    def _add(self, v):
+        i = len(self.videos)
+        self.videos.append(v)
+        have = v["url"] in self.have            # jixwe di lîsteyê de ye
+        if not have:
+            self.on.add(i)
+        dur = v.get("duration")
+        self.tree.insert("", "end", iid=str(i), values=("☐" if have else "☑", v["title"].replace("\n", " "), ziman.fmt_time(dur) if dur else ""),
+                         tags=("have",) if have else ())
+        if i == 0:
+            self.t_lbl.config(text=(v["list"] or v["title"])[:90])
+
+    def _end(self, err):
+        if err and not self.videos:
+            self.t_lbl.config(text=L("Lîste nehat girtin"))
+            self.i_lbl.config(text="⚠ " + ziman.err(err), fg=RED)
+            return
+        self._count("⚠ " + ziman.err(err) if err else "")
+
+    def _count(self, more):
+        if more is None:
+            return
+        t = L("{n} ji {m} vîdeoyan hilbijartî", n=len(self.on), m=len(self.videos))
+        self.i_lbl.config(text=t + (" · " + more if more else ""))
+        self.b_ok.config(state="normal" if self.on else "disabled")
+
+    def _click(self, e):
+        if self.tree.identify_column(e.x) == "#1" and self.tree.identify_region(e.x, e.y) == "cell":
+            self._toggle(self.tree.identify_row(e.y))
+
+    def _toggle(self, row):
+        if row:
+            self.on ^= {int(row)}
+            self.tree.set(row, "on", "☑" if int(row) in self.on else "☐")
+            self._count("")
+
+    def _all(self, on):
+        self.on = set(range(len(self.videos))) if on else set()
+        for i in range(len(self.videos)):
+            self.tree.set(str(i), "on", "☑" if on else "☐")
+        self._count("")
+
+    def ok(self):
+        if not self.on:
+            return
+        folder, n = self.e_dir.get().strip() or self.app.cfg["folder"], len(self.videos)
+        if self.videos[0]["list"]:               # her playlist/kanal di peldanka xwe de
+            folder = os.path.join(folder, motor.safe_name(self.videos[0]["list"])[:80].strip(" ."))
+        quality = video.QUALITY[self.cb.current()][1]
+        self.app.cfg["video_q"] = quality
+        self.app.store.save_cfg(self.app.cfg)
+        self.app.add_videos([(self.videos[i], video.stem_for(self.videos[i], i + 1, n, quality)) for i in sorted(self.on)], folder, quality)
         self.destroy()
 
 
