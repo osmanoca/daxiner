@@ -73,6 +73,23 @@ def probe(url, timeout=20, extra=None):
                 "type": r.headers.get("Content-Type", "")}
 
 
+def sniff_ext(path):
+    """Paşgira pelê ji naveroka wî (ji bo lînkên bê paşgir). Nenas be: vala."""
+    try:
+        with open(path, "rb") as f:
+            b = f.read(16)
+    except OSError:
+        return ""
+    for sig, ext in ((b"\xff\xd8\xff", ".jpg"), (b"\x89PNG", ".png"), (b"GIF8", ".gif"), (b"BM", ".bmp"), (b"%PDF", ".pdf"), (b"PK\x03\x04", ".zip"), (b"<svg", ".svg")):
+        if b.startswith(sig):
+            return ext
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        return ".webp"
+    if b[4:8] == b"ftyp":
+        return ".avif" if b[8:12] in (b"avif", b"avis") else ".mp4"
+    return ""
+
+
 def unique_path(path):
     if not os.path.exists(path) and not os.path.exists(path + ".part"):
         return path
@@ -229,6 +246,9 @@ class Download:
                     if self.size < 0:
                         self.size = self.done
                     final = self.path
+                    if not os.path.splitext(final)[1]:
+                        final += sniff_ext(part_file)
+                        self.path = final
                     if os.path.exists(final):
                         final = unique_path(final)
                         self.path = final

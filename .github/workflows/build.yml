@@ -19,6 +19,9 @@ jobs:
         run: pip install pyinstaller pillow
       - name: Îkon
         run: python make_icon.py
+      - name: Guherto
+        shell: bash
+        run: sed -i 's/^VER = .*/VER = "1.2.${{ github.run_number }}"/' guherto.py && cat guherto.py
       - name: Ava bike
         run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "peveka-chrome;peveka-chrome" daxiner.py
       - name: Pêveka Chrome

@@ -10,8 +10,9 @@ import threading
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from guherto import VER
+
 PORT = 47321
-VER = "1.2"
 inbox = queue.Queue()        # {"type": "add", ...} an {"type": "show"}
 
 
@@ -61,11 +62,19 @@ class _H(BaseHTTPRequestHandler):
         self._send(404, {"ok": False})
 
     def do_POST(self):
-        if not _ok_origin(self.headers.get("Origin", "")) or self.path != "/add":
+        if not _ok_origin(self.headers.get("Origin", "")) or self.path not in ("/add", "/list"):
             return self._send(403, {"ok": False})
         try:
-            n = min(int(self.headers.get("Content-Length", "0")), 200000)
+            n = min(int(self.headers.get("Content-Length", "0")), 200000 if self.path == "/add" else 8000000)
             d = json.loads(self.rfile.read(n).decode("utf-8"))
+            if self.path == "/list":              # hemû wêne an hemû lînkên rûpelekê
+                items = [{"url": str(x["url"]), "name": str(x.get("name") or ""), "w": int(x.get("w") or 0), "h": int(x.get("h") or 0)}
+                         for x in d.get("items", [])[:5000] if str(x.get("url", "")).startswith(("http://", "https://"))]
+                if not items:
+                    return self._send(400, {"ok": False, "error": "items"})
+                inbox.put({"type": "list", "kind": "images" if d.get("kind") == "images" else "links", "page": str(d.get("page") or ""),
+                           "title": str(d.get("title") or ""), "cookie": str(d.get("cookie") or ""), "items": items})
+                return self._send(200, {"ok": True})
             url = str(d.get("url", ""))
             if not url.startswith(("http://", "https://")):
                 return self._send(400, {"ok": False, "error": "url"})

@@ -1,6 +1,7 @@
 """Daxîner — bernameya daxistinê ya bilez ji bo Windowsê (bi Kurmancî).
 Pel bi çend parçeyan bi hev re tên daxistin; rawestandin, domandin û girtina lînkan ji clipboardê.
 """
+import json
 import os
 import queue
 import re
@@ -10,16 +11,20 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 import motor
 import pira
 import video
 import ziman
+from guherto import VER
 from ziman import L
 
 APP = "Daxînera Mamoste"
-VER = "1.2"
+# beşa "Derbar": yên vala nayên nîşandan
+MAKER, SITE, EMAIL = "Ahmet Acar", "", ""
+SOURCE = "https://github.com/osmanoca/daxiner"
 EXT_URL = "https://github.com/osmanoca/daxiner/releases/latest/download/Daxiner-Chrome.zip"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
 EXTS = ("zip", "rar", "7z", "tar", "gz", "exe", "msi", "apk", "iso", "img", "mp4", "mkv", "avi", "mov", "webm", "mp3", "flac",
@@ -58,12 +63,35 @@ def looks_like_download(t):
     return any(path.endswith("." + e) for e in EXTS)
 
 
+def ext_dirs():
+    """(çavkaniya pêveka Chrome, peldanka ku Chrome jê dixwîne)."""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    src = os.path.join(base, "peveka-chrome")
+    near = os.path.join(os.path.dirname(sys.executable), "peveka-chrome")   # bi sazkerê hatiye danîn
+    if getattr(sys, "frozen", False) and os.path.isfile(os.path.join(near, "manifest.json")):
+        src = near
+    return src, os.path.join(appdata(), "peveka-chrome")
+
+
+def ext_refresh():
+    """Eger pêvek berê hatibe sazkirin û guhertoya wê kevn be, pelan nû dike. Chrome gava dîsa vebe wan dixwîne."""
+    def ver(p):
+        with open(os.path.join(p, "manifest.json"), encoding="utf-8") as f:
+            return json.load(f)["version"]
+    try:
+        src, dst = ext_dirs()
+        if os.path.isfile(os.path.join(dst, "manifest.json")) and ver(src) != ver(dst):
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+    except Exception:
+        pass
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP} — {L('daxistina bilez')}")
         self.geometry("1120x640")
-        self.minsize(760, 440)
+        self.minsize(1020, 440)
         self.configure(bg=BG)
         try:
             self.iconbitmap(os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "Daxiner.ico"))
@@ -111,14 +139,14 @@ class App(tk.Tk):
         top = tk.Frame(self, bg=INK, padx=14, pady=6)
         top.pack(fill="x")
         tk.Label(top, text=f"⬇ {APP}", bg=INK, fg="white", font=("Segoe UI Semibold", 12)).pack(side="left")
-        tk.Label(top, text=L("daxistina bilez"), bg=INK, fg="#9fb3c2", font=("Segoe UI", 9)).pack(side="left", padx=(8, 0), pady=(3, 0))
+        tk.Label(top, text=VER, bg=INK, fg="#9fb3c2", font=("Segoe UI", 9)).pack(side="left", padx=(8, 0), pady=(3, 0))
         for code, name in reversed(ziman.LANGS):
             on = code == ziman.lang
             tk.Button(top, text=name, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI Semibold" if on else "Segoe UI", 9),
                       bg=(ACC if on else INK), fg=("white" if on else "#c9d6df"), activebackground="#2b4152", activeforeground="white",
                       command=lambda c=code: self.set_lang(c)).pack(side="right", padx=(3, 0))
         tk.Label(top, text="🌐", bg=INK, fg="#c9d6df").pack(side="right", padx=(0, 4))
-        for txt, cmd in ((L("🧩  Pêveka Chrome"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
+        for txt, cmd in ((L("ℹ  Derbar"), lambda: AboutDialog(self)), (L("🧩  Pêveka Chrome"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
             tk.Button(top, text=txt, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
                       bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
                       command=cmd).pack(side="right", padx=(0, 8))
@@ -168,11 +196,7 @@ class App(tk.Tk):
 
     def install_ext(self):
         """Pêveka Chrome: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê, Chrome vedike û rêberê nîşan dide."""
-        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-        src, dst = os.path.join(base, "peveka-chrome"), os.path.join(appdata(), "peveka-chrome")
-        near = os.path.join(os.path.dirname(sys.executable), "peveka-chrome")   # bi sazkerê hatiye danîn
-        if getattr(sys, "frozen", False) and os.path.isfile(os.path.join(near, "manifest.json")):
-            src = near
+        src, dst = ext_dirs()
         try:
             if os.path.isdir(dst):
                 shutil.rmtree(dst, ignore_errors=True)
@@ -283,6 +307,9 @@ class App(tk.Tk):
                 elif m["type"] == "peveka":
                     self.bring_front()
                     self.install_ext()
+                elif m["type"] == "list":
+                    self.bring_front()
+                    ListDialog(self, m)
                 elif m["type"] == "add":
                     extra = {"Referer": m.get("referer", ""), "Cookie": m.get("cookie", "")}
                     self.last_clip = m["url"]
@@ -406,6 +433,26 @@ class App(tk.Tk):
         self.items.append(d)
         self.tree.insert("", 0, iid=d.id, values=self._row(d)[0])
         self.tree.selection_set(d.id)
+        self.dirty = True
+
+    def add_list(self, items, folder, page, cookie):
+        """items: [(lînk, nav)]. Hemû dikevin rêza li bendê."""
+        import urllib.parse
+        now, host = time.time(), urllib.parse.urlparse(page).netloc
+        taken = {os.path.normcase(d.path) for d in self.items}
+        for i, (url, name) in enumerate(items):
+            b, e = os.path.splitext(os.path.join(folder, motor.safe_name(name)))
+            path, k = motor.unique_path(b + e), 1
+            while os.path.normcase(path) in taken:             # du pel bi heman navî di yek lîsteyê de
+                path, k = motor.unique_path(f"{b} ({k}){e}"), k + 1
+            taken.add(os.path.normcase(path))
+            extra = {"Referer": page}
+            if cookie and urllib.parse.urlparse(url).netloc == host:       # cookie tenê ji heman malperê re
+                extra["Cookie"] = cookie
+            d = motor.Download(url, path, parts_n=int(self.cfg.get("parts", 24)), id=f"l{int(now * 1000)}-{i}", added=now + i / 1000, extra=extra)
+            d.on_change = self._changed
+            self.items.append(d)
+            self.tree.insert("", 0, iid=d.id, values=self._row(d)[0])
         self.dirty = True
 
     def resume_sel(self):
@@ -854,6 +901,104 @@ class VideoDialog(Dialog):
         self.destroy()
 
 
+IMG_EXTS = ("jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "tif", "tiff")
+
+
+class ListDialog(Dialog):
+    """Hemû wêne an hemû lînkên rûpelekê (ji pêveka Chrome): bikarhêner hildibijêre, yên hilbijartî dikevin rêzê."""
+
+    def __init__(self, app, m):
+        self.images = m["kind"] == "images"
+        super().__init__(app, L("Hemû wêne") if self.images else L("Hemû lînk"))
+        self.m, self.items = m, m["items"]
+        have = {d.url for d in app.items}
+        # lînk: tenê yên pelan ji xwe hilbijartî ne, rûpelên din na
+        self.on = {i for i, x in enumerate(self.items) if x["url"] not in have and (self.images or looks_like_download(x["url"]))}
+        self.label((m["title"] or m["page"])[:85], font=("Segoe UI Semibold", 11)).grid(row=0, column=0, columnspan=3, sticky="w")
+        r = tk.Frame(self, bg=CARD)
+        r.grid(row=1, column=0, columnspan=3, sticky="we", pady=6)
+        ttk.Button(r, text=L("Hemû"), style="Tool.TButton", command=lambda: self._all(True)).pack(side="left")
+        ttk.Button(r, text=L("Tu yek"), style="Tool.TButton", command=lambda: self._all(False)).pack(side="left", padx=8)
+        self.e_f = ttk.Entry(r, width=26)
+        self.e_f.pack(side="right")
+        self.e_f.bind("<KeyRelease>", lambda e: self._show())
+        tk.Label(r, text=L("Parzûn (mînak: jpg, pdf)"), bg=CARD, fg=MUTED).pack(side="right", padx=8)
+        f = tk.Frame(self, bg=CARD)
+        f.grid(row=2, column=0, columnspan=3, sticky="we")
+        self.tree = ttk.Treeview(f, columns=("on", "nav", "mez", "url"), show="headings", height=13, selectmode="browse")
+        for c, t, w, a in (("on", "✔", 40, "center"), ("nav", L("Navê pelî"), 260, "w"), ("mez", L("Mezinahî") if self.images else "", 90 if self.images else 10, "center"),
+                           ("url", L("Lînk (URL)"), 380, "w")):
+            self.tree.heading(c, text=t)
+            self.tree.column(c, width=w, anchor=a, stretch=(c == "url"))
+        sb = ttk.Scrollbar(f, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+        self.tree.bind("<Button-1>", self._click)
+        self.tree.bind("<space>", lambda e: self._toggle(self.tree.focus()))
+        self.label(L("Peldank")).grid(row=3, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        self.e_dir = ttk.Entry(self, width=80)
+        self.e_dir.grid(row=4, column=0, columnspan=2, sticky="we", pady=(2, 8))
+        self.e_dir.insert(0, app.cfg["folder"])
+        ttk.Button(self, text="…", width=4, command=self.pick).grid(row=4, column=2, sticky="e", padx=(6, 0), pady=(2, 8))
+        self.i_lbl = self.label("", fg=MUTED)
+        self.i_lbl.grid(row=5, column=0, sticky="w")
+        b = tk.Frame(self, bg=CARD)
+        b.grid(row=5, column=1, columnspan=2, sticky="e")
+        ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
+        self.b_ok = ttk.Button(b, text=L("⬇  Daxe"), style="Acc.TButton", command=self.ok)
+        self.b_ok.pack(side="right")
+        self.grid_columnconfigure(0, weight=1)
+        self._show()
+        self.center()
+
+    pick = AddDialog.pick
+    _click = VideoDialog._click
+
+    def file_name(self, x):
+        n = urllib_name(x["url"])
+        if self.images:
+            b, e = os.path.splitext(n)
+            if e[1:].lower() not in IMG_EXTS:          # paşgira rast piştî daxistinê ji pelê tê zanîn
+                n = motor.safe_name((x["name"] or b)[:80]).replace(".", "_")
+        return n
+
+    def _show(self):
+        words = [w for w in re.split(r"[\s,;]+", self.e_f.get().lower()) if w]
+        self.tree.delete(*self.tree.get_children())
+        for i, x in enumerate(self.items):
+            if words and not any(w in x["url"].lower() or w in x["name"].lower() for w in words):
+                continue
+            name = self.file_name(x) if self.images else (x["name"] or urllib_name(x["url"]))
+            self.tree.insert("", "end", iid=str(i), values=("☑" if i in self.on else "☐", name, f"{x['w']}×{x['h']}" if x["w"] else "", x["url"]))
+        self._count()
+
+    def _count(self):
+        self.i_lbl.config(text=L("{n} ji {m} hilbijartî", n=len(self.on), m=len(self.items)))
+        self.b_ok.config(state="normal" if self.on else "disabled")
+
+    def _toggle(self, row):
+        if row:
+            self.on ^= {int(row)}
+            self.tree.set(row, "on", "☑" if int(row) in self.on else "☐")
+            self._count()
+
+    def _all(self, on):                        # tenê yên ku niha xuya dikin (parzûn)
+        for row in self.tree.get_children():
+            (self.on.add if on else self.on.discard)(int(row))
+            self.tree.set(row, "on", "☑" if on else "☐")
+        self._count()
+
+    def ok(self):
+        if not self.on:
+            return
+        folder = self.e_dir.get().strip() or self.app.cfg["folder"]
+        if len(self.on) > 1:                    # her rûpel di peldanka xwe de
+            folder = os.path.join(folder, motor.safe_name(self.m["title"] or urllib_name(self.m["page"]))[:80].strip(" .") or "pel")
+        self.app.add_list([(self.items[i]["url"], self.file_name(self.items[i])) for i in sorted(self.on)], folder, self.m["page"], self.m["cookie"])
+        self.destroy()
+
+
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
@@ -910,6 +1055,27 @@ class DeleteDialog(Dialog):
         self.destroy()
 
 
+class AboutDialog(Dialog):
+    """Derbar: nav, guhertoya rast, amadekar û lînk."""
+
+    def __init__(self, app):
+        super().__init__(app, L("Derbar"))
+        self.label(f"⬇ {APP}", font=("Segoe UI Semibold", 15)).pack(anchor="w")
+        self.label(f"{L('Guherto')} {VER}", fg=MUTED).pack(anchor="w", pady=(0, 10))
+        f = tk.Frame(self, bg=CARD)
+        f.pack(fill="x")
+        rows = [(L("Amade kir"), MAKER, None), (L("Malper"), re.sub(r"^https?://(www\.)?|/$", "", SITE), SITE),
+                (L("E-peyam"), EMAIL, "mailto:" + EMAIL), (L("Koda çavkaniyê"), re.sub(r"^https?://", "", SOURCE), SOURCE)]
+        for i, (k, v, link) in enumerate([r for r in rows if r[1]]):
+            tk.Label(f, text=k, bg=CARD, fg=MUTED, anchor="w").grid(row=i, column=0, sticky="w", pady=3, padx=(0, 18))
+            w = tk.Label(f, text=v, bg=CARD, fg=ACC if link else INK, anchor="w", cursor="hand2" if link else "")
+            w.grid(row=i, column=1, sticky="w", pady=3)
+            if link:
+                w.bind("<Button-1>", lambda e, u=link: webbrowser.open(u))
+        ttk.Button(self, text=L("Bigire"), style="Acc.TButton", command=self.destroy).pack(anchor="e", pady=(14, 0))
+        self.center()
+
+
 class SettingsDialog(Dialog):
     def __init__(self, app):
         super().__init__(app, L("Mîheng"))
@@ -936,7 +1102,7 @@ class SettingsDialog(Dialog):
         self.v_auto = tk.BooleanVar(value=autostart_get())
         tk.Checkbutton(self, text=L("Bi Windowsê re dest pê bike"), variable=self.v_auto, bg=CARD, activebackground=CARD,
                        state=("normal" if sys.platform.startswith("win") else "disabled")).grid(row=6, column=0, columnspan=2, sticky="w")
-        self.label(f"{APP} {VER} · {L('Amade kir')}: Ahmet Acar", fg=MUTED).grid(row=7, column=0, columnspan=2, sticky="w", pady=(12, 0))
+        self.label(f"{APP} {VER}", fg=MUTED).grid(row=7, column=0, columnspan=2, sticky="w", pady=(12, 0))
         b = tk.Frame(self, bg=CARD)
         b.grid(row=8, column=0, columnspan=2, sticky="e", pady=(12, 0))
         ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
@@ -973,6 +1139,7 @@ if __name__ == "__main__":
             pass
     if not pira.start("peveka" if "--peveka" in sys.argv else "show"):   # Daxîner jixwe vekirî ye: ew pêş ket
         sys.exit(0)
+    ext_refresh()
     app = App()
     if "--veşartî" in sys.argv:
         app.iconify()             # bi Windowsê re: biçûkkirî dest pê dike

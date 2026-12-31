@@ -92,6 +92,17 @@ T = {
     'Rêyê dîsa kopî bike': ('Yolu yeniden kopyala', 'Copy the path again'),
     'Hate kopîkirin': ('Kopyalandı', 'Copied'),
     'Qediya, bigire': ('Bitti, kapat', 'Done, close'),
+    'Hemû wêne': ('Tüm resimler', 'All images'),
+    'Hemû lînk': ('Tüm bağlantılar', 'All links'),
+    'Parzûn (mînak: jpg, pdf)': ('Filtre (örnek: jpg, pdf)', 'Filter (e.g. jpg, pdf)'),
+    '{n} ji {m} hilbijartî': ('{m} öğeden {n} tanesi seçili', '{n} of {m} selected'),
+    'ℹ  Derbar': ('ℹ  Hakkında', 'ℹ  About'),
+    'Derbar': ('Hakkında', 'About'),
+    'Guherto': ('Sürüm', 'Version'),
+    'Malper': ('Web sitesi', 'Website'),
+    'E-peyam': ('E-posta', 'Email'),
+    'Koda çavkaniyê': ('Kaynak kodu', 'Source code'),
+    'Bigire': ('Kapat', 'Close'),
     # vîdeo
     'Vîdeo daxe': ('Video indir', 'Download videos'),
     'Lîste tê girtin…': ('Liste alınıyor…', 'Getting the list…'),
@@ -191,6 +202,17 @@ DIQ = {
     'Rêyê dîsa kopî bike': 'Rayîrî reyna kopya bike',
     'Hate kopîkirin': 'Kopya bî',
     'Qediya, bigire': 'Qedîya, racne',
+    'Hemû wêne': 'Pêro resimî',
+    'Hemû lînk': 'Pêro girêyî',
+    'Parzûn (mînak: jpg, pdf)': 'Parzûn (mîsal: jpg, pdf)',
+    '{n} ji {m} hilbijartî': '{m} ra {n} weçînaye',
+    'ℹ  Derbar': 'ℹ  Derheqê',
+    'Derbar': 'Derheqê',
+    'Guherto': 'Versîyon',
+    'Malper': 'Keyepel',
+    'E-peyam': 'E-posta',
+    'Koda çavkaniyê': 'Kodê çimeyî',
+    'Bigire': 'Racne',
 }
 
 CKB = {
@@ -262,6 +284,17 @@ CKB = {
     'Rêyê dîsa kopî bike': 'ڕێڕەوەکە دووبارە کۆپی بکە',
     'Hate kopîkirin': 'کۆپی کرا',
     'Qediya, bigire': 'تەواو بوو، دایبخە',
+    'Hemû wêne': 'هەموو وێنەکان',
+    'Hemû lînk': 'هەموو بەستەرەکان',
+    'Parzûn (mînak: jpg, pdf)': 'پاڵاوتن (نموونە: jpg, pdf)',
+    '{n} ji {m} hilbijartî': '{n} لە {m} هەڵبژێردراوە',
+    'ℹ  Derbar': 'ℹ  دەربارە',
+    'Derbar': 'دەربارە',
+    'Guherto': 'وەشان',
+    'Malper': 'ماڵپەڕ',
+    'E-peyam': 'ئیمەیڵ',
+    'Koda çavkaniyê': 'کۆدی سەرچاوە',
+    'Bigire': 'دایبخە',
 }
 
 _I = {"tr": 0, "en": 1}
