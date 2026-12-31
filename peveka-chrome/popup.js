@@ -34,9 +34,9 @@ chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
   for (const kind of KINDS) $(kind).onclick = () => run({ type: 'list', kind, tab: { id: tab.id, url, title: tab.title } });
 });
 
-fetch('http://127.0.0.1:47321/ping').then(r => r.json()).then(j => {
+fetch('http://127.0.0.1:47321/ping').then(r => r.json()).then(() => {
   up = true;
-  $('st').textContent = 'Girêdayî ye · guherto ' + j.ver;
+  $('st').textContent = 'Girêdayî ye';
   $('st').className = 'ok';
   chrome.action.setBadgeText({ text: '' });
 }).catch(() => {

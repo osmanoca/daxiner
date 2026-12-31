@@ -20,7 +20,7 @@ jobs:
       - name: Îkon
         run: python make_icon.py
       - name: Ava bike
-        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "peveka-chrome;peveka-chrome" --add-data "peveka-firefox;peveka-firefox" daxiner.py
+        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "Daxiner.png;." --add-data "peveka-chrome;peveka-chrome" --add-data "peveka-firefox;peveka-firefox" daxiner.py
       - name: Pêveka Chrome
         run: Compress-Archive -Path peveka-chrome\* -DestinationPath Daxiner-Chrome.zip
       - name: Pêveka Firefoxê (ji bo îmzeya Mozillayê)

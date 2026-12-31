@@ -2,6 +2,7 @@
 Pel bi çend parçeyan bi hev re tên daxistin; rawestandin, domandin û girtina lînkan ji clipboardê.
 """
 import json
+import math
 import os
 import queue
 import re
@@ -21,11 +22,13 @@ import ziman
 from guherto import VER
 from ziman import L
 
-APP = "Daxînera Mamoste"
+APP = f"Daxînera Mamoste {VER}"
 # beşa "Derbar": yên vala nayên nîşandan
 MAKER, SITE, EMAIL = "Ahmet Acar", "", ""
 SOURCE = "https://github.com/osmanoca/daxiner"
-BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
+# kesk, zer, spî, sor
+BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#fffdf4", "#ffffff", "#1c2b22", "#5f6d64", "#0b7a3b", "#0b7a3b", "#d21f2b", "#e3dfc8"
+DARK, YELLOW, PALE = "#075c2b", "#ffc61a", "#ffeca0"
 # lînkên ku ji clipboardê tên girtin (heman lîste di peveka-chrome/background.js de: TYPES). Yên ku pirî caran rûpel in (html, xml, json…) ne tê de ne.
 EXTS = set("""zip rar 7z tar gz tgz bz2 xz zst iso cab exe msi msix apk xapk dmg pkg deb rpm appimage jar bin img torrent
     mp4 mkv avi mov webm wmv flv m4v 3gp mpg mpeg ogv mp3 wav flac m4a m4b aac ogg opus wma aiff mid srt
@@ -113,12 +116,21 @@ def ext_refresh():
             pass
 
 
+def draw_rays(c, w, h):
+    """21 tîrêjên zer ji navenda paceyê ber bi qeraxan ve."""
+    c.delete("all")
+    x, y, r, n = w / 2, h / 2, w + h, 42
+    for i in range(0, n, 2):
+        a, b = 2 * math.pi * (i - 0.5) / n, 2 * math.pi * (i + 0.5) / n
+        c.create_polygon(x, y, x + r * math.cos(a), y + r * math.sin(a), x + r * math.cos(b), y + r * math.sin(b), fill=YELLOW, width=0)
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"{APP} — {L('daxistina bilez')}")
-        self.geometry("1120x640")
-        self.minsize(1020, 440)
+        self.geometry("1140x660")
+        self.minsize(1076, 480)
         self.configure(bg=BG)
         try:
             self.iconbitmap(os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "Daxiner.ico"))
@@ -154,21 +166,33 @@ class App(tk.Tk):
         f = ("Segoe UI", 10)
         st.configure(".", font=f, background=BG, foreground=INK)
         st.configure("Treeview", rowheight=28, background=CARD, fieldbackground=CARD, bordercolor=LINE)
-        st.configure("Treeview.Heading", font=("Segoe UI Semibold", 10), background="#e9eef2", foreground=INK, relief="flat")
-        st.map("Treeview", background=[("selected", "#dbe9ff")], foreground=[("selected", INK)])
+        st.configure("Treeview.Heading", font=("Segoe UI Semibold", 10), background="#e6f3ea", foreground=INK, relief="flat")
+        st.map("Treeview", background=[("selected", "#fff0b8")], foreground=[("selected", INK)])
         st.configure("Tool.TButton", padding=(8, 6), font=("Segoe UI", 10), background=CARD, bordercolor=LINE)
-        st.map("Tool.TButton", background=[("active", "#eaf1ff")])
+        st.map("Tool.TButton", background=[("active", "#fff3c4")])
         st.configure("Acc.TButton", padding=(10, 6), font=("Segoe UI Semibold", 10), background=ACC, foreground="white", bordercolor=ACC)
-        st.map("Acc.TButton", background=[("active", "#1a5fd0")])
-        st.configure("Horizontal.TProgressbar", troughcolor="#e6ebef", background=ACC, bordercolor="#e6ebef", lightcolor=ACC, darkcolor=ACC)
+        st.map("Acc.TButton", background=[("active", DARK)])
+        st.configure("Horizontal.TProgressbar", troughcolor="#efeddf", background=ACC, bordercolor="#efeddf", lightcolor=ACC, darkcolor=ACC)
 
     def _build(self):
-        top = tk.Frame(self, bg=INK, padx=14, pady=6)
+        # tîrêjên rojê li dora paceyê: canvas li paş e, naverok (win) li ser e û li her alî qeraxek vala dihêle
+        sky = tk.Canvas(self, bg=PALE, highlightthickness=0)
+        sky.place(x=0, y=0, relwidth=1, relheight=1)
+        sky.bind("<Configure>", lambda e: draw_rays(sky, e.width, e.height))
+        win = tk.Frame(self, bg=BG)
+        win.pack(fill="both", expand=True, padx=18, pady=18)
+        top = tk.Frame(win, bg=ACC, padx=12, pady=6)
         top.pack(fill="x")
-        tk.Label(top, text=f"⬇ {APP}", bg=INK, fg="white", font=("Segoe UI Semibold", 12)).pack(side="left")
-        tk.Label(top, text=VER, bg=INK, fg="#9fb3c2", font=("Segoe UI", 9)).pack(side="left", padx=(8, 0), pady=(3, 0))
+        try:
+            self.logo = tk.PhotoImage(file=os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "Daxiner.png")).subsample(2)
+            tk.Label(top, image=self.logo, bg=ACC).pack(side="left", padx=(0, 8))
+        except Exception:
+            pass
+        tk.Label(top, text=APP, bg=ACC, fg="white", font=("Segoe UI Semibold", 12)).pack(side="left")
+        tk.Frame(win, bg="white", height=2).pack(fill="x")
+        tk.Frame(win, bg=RED, height=3).pack(fill="x")
         mb = tk.Menubutton(top, text=f"🌐  {dict(ziman.LANGS)[ziman.lang]}  ▾", relief="flat", bd=0, padx=12, pady=4, cursor="hand2", font=("Segoe UI Semibold", 9),
-                           bg=ACC, fg="white", activebackground="#2b4152", activeforeground="white")
+                           bg=YELLOW, fg=INK, activebackground=PALE, activeforeground=INK)
         self.lang_menu = tk.Menu(mb, tearoff=0, font=("Segoe UI", 10), bg="white", fg=INK, activebackground=ACC, activeforeground="white", selectcolor=ACC)
         self.v_lang = tk.StringVar(value=ziman.lang)
         for code, name in ziman.LANGS:             # set_lang pace ji nû ve ava dike: bila pêşî menu bê girtin
@@ -178,16 +202,16 @@ class App(tk.Tk):
         self.b_lang = mb
         for txt, cmd in ((L("ℹ  Derbar"), lambda: AboutDialog(self)), (L("🧩  Pêveka gerokê"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
             tk.Button(top, text=txt, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
-                      bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
+                      bg=DARK, fg="white", activebackground=YELLOW, activeforeground=INK,
                       command=cmd).pack(side="right", padx=(0, 8))
-        bar = tk.Frame(self, bg=BG, padx=12, pady=10)
+        bar = tk.Frame(win, bg=BG, padx=12, pady=10)
         bar.pack(fill="x")
         ttk.Button(bar, text=L("➕  Lînka nû"), style="Acc.TButton", command=self.add_dialog).pack(side="left")
         for txt, cmd in ((L("▶  Bidomîne"), self.resume_sel), (L("⏸  Rawestîne"), self.pause_sel), (L("🗑  Jê bibe"), self.delete_sel),
                          (L("📂  Peldank"), self.folder_sel), (L("⏯  Hemûyan bidomîne"), self.resume_all), (L("⏹  Hemûyan rawestîne"), self.pause_all)):
             ttk.Button(bar, text=txt, style="Tool.TButton", command=cmd).pack(side="left", padx=(8, 0))
 
-        mid = tk.Frame(self, bg=BG, padx=12)
+        mid = tk.Frame(win, bg=BG, padx=12)
         mid.pack(fill="both", expand=True)
         cols = ("nav", "mez", "pes", "lez", "mayi", "rews")
         self.tree = ttk.Treeview(mid, columns=cols, show="headings", selectmode="extended")
@@ -208,17 +232,17 @@ class App(tk.Tk):
         self.tree.bind("<Button-3>", self._menu)
 
         # beşa hûrgiliyan: parçe wek IDM
-        det = tk.Frame(self, bg=CARD, padx=14, pady=10, highlightthickness=1, highlightbackground=LINE)
+        det = tk.Frame(win, bg=CARD, padx=14, pady=10, highlightthickness=1, highlightbackground=LINE)
         det.pack(fill="x", padx=12, pady=10)
         self.d_title = tk.Label(det, text=L("Daxistinekê hilbijêre"), bg=CARD, fg=INK, font=("Segoe UI Semibold", 11), anchor="w")
         self.d_title.pack(fill="x")
         self.d_info = tk.Label(det, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 9), anchor="w", justify="left")
         self.d_info.pack(fill="x", pady=(2, 6))
-        self.seg = tk.Canvas(det, height=22, bg="#e6ebef", highlightthickness=0)
+        self.seg = tk.Canvas(det, height=22, bg="#efeddf", highlightthickness=0)
         self.seg.pack(fill="x")
         self.seg.bind("<Configure>", lambda e: self._detail())
 
-        self.status = tk.Label(self, text="", bg=BG, fg=MUTED, anchor="w", padx=14, font=("Segoe UI", 9))
+        self.status = tk.Label(win, text="", bg=BG, fg=MUTED, anchor="w", padx=14, font=("Segoe UI", 9))
         self.status.pack(fill="x", pady=(0, 8))
 
         self.bind("<Control-n>", lambda e: self.add_dialog())
@@ -409,7 +433,7 @@ class App(tk.Tk):
         for p in parts:
             x0 = p["s"] / d.size * W
             x1 = (p["s"] + p["d"]) / d.size * W
-            c.create_rectangle(x0, 0, max(x0 + 1, x1), H, fill=(ACC if p.get("on") else "#7fa7e8"), width=0)
+            c.create_rectangle(x0, 0, max(x0 + 1, x1), H, fill=(ACC if p.get("on") else "#f2b705"), width=0)
             c.create_line(x0, 0, x0, H, fill="white")
 
     # ------------------------------------------------------------------ kar
@@ -572,7 +596,7 @@ class Dialog(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.title(title)
-        self.configure(bg=CARD, padx=18, pady=14)
+        self.configure(bg=CARD, padx=18, pady=14, highlightthickness=3, highlightbackground=YELLOW, highlightcolor=YELLOW)
         self.transient(app)
         self.resizable(False, False)
         self.bind("<Escape>", lambda e: self.destroy())
@@ -613,7 +637,7 @@ class ExtGuide(tk.Toplevel):
         super().__init__(app)
         self.app, self.path, self.which, self.found = app, path, which, found
         self.title(L("Pêveka gerokê saz bike"))
-        self.configure(bg=CARD, padx=16, pady=12, highlightthickness=2, highlightbackground=ACC)
+        self.configure(bg=CARD, padx=16, pady=12, highlightthickness=3, highlightbackground=YELLOW, highlightcolor=YELLOW)
         self.resizable(False, False)
         self.attributes("-topmost", True)
 
@@ -1099,8 +1123,8 @@ class AboutDialog(Dialog):
 
     def __init__(self, app):
         super().__init__(app, L("Derbar"))
-        self.label(f"⬇ {APP}", font=("Segoe UI Semibold", 15)).pack(anchor="w")
-        self.label(f"{L('Guherto')} {VER}", fg=MUTED).pack(anchor="w", pady=(0, 10))
+        self.label(APP, font=("Segoe UI Semibold", 15)).pack(anchor="w")
+        self.label(L('daxistina bilez'), fg=MUTED).pack(anchor="w", pady=(0, 10))
         f = tk.Frame(self, bg=CARD)
         f.pack(fill="x")
         rows = [(L("Amade kir"), MAKER, None), (L("Malper"), re.sub(r"^https?://(www\.)?|/$", "", SITE), SITE),
@@ -1141,7 +1165,7 @@ class SettingsDialog(Dialog):
         self.v_auto = tk.BooleanVar(value=autostart_get())
         tk.Checkbutton(self, text=L("Bi Windowsê re dest pê bike"), variable=self.v_auto, bg=CARD, activebackground=CARD,
                        state=("normal" if sys.platform.startswith("win") else "disabled")).grid(row=6, column=0, columnspan=2, sticky="w")
-        self.label(f"{APP} {VER}", fg=MUTED).grid(row=7, column=0, columnspan=2, sticky="w", pady=(12, 0))
+        self.label(APP, fg=MUTED).grid(row=7, column=0, columnspan=2, sticky="w", pady=(12, 0))
         b = tk.Frame(self, bg=CARD)
         b.grid(row=8, column=0, columnspan=2, sticky="e", pady=(12, 0))
         ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
