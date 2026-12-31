@@ -320,7 +320,7 @@ def list_videos(url, on_item, on_progress=None, stop=None):
             return
         title = (d.get("title") or "").strip()
         if is_facebook(u):                       # "6.7K views · 101 reactions | Nav" -> "Nav"
-            title = re.sub(r"^\d[^|]{0,50}·[^|]{0,60}\|\s*", "", title) or title
+            title = re.sub(r"^\d[^|]{0,60}\b(views?|reactions?|comments?|shares?|plays?|görüntüleme|ifade|yorum|paylaşım|beğeni)\s*\|\s*", "", title) or title
         if is_instagram(u) and d.get("playlist_index"):      # posteke bi çend vîdeoyan: lînka hemûyan yek e, hejmar wan ji hev cuda dike
             u += f"#dax{d['playlist_index']}"
         n[0] += 1
