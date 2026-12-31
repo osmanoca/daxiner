@@ -290,6 +290,7 @@ def friendly(e):
                       (("does not have any videos",), "Di vê kanalê de vîdeo tune ne."),
                       (("log in", "sign in", "login", "logged"), "Ji bo vê vîdeoyê têketina hesabê lazim e."),
                       (("no video formats", "there is no video"), "Di vê lînkê de vîdeo tune ye."),
+                      (("unable to obtain file audio codec",), "Dengê vê vîdeoyê tune ye."),
                       (("cannot parse data", "unsupported url", "empty media"), "Malper vê vîdeoyê nade. Dibe ku ew ne ji her kesî re vekirî be."),
                       (("video unavailable", "has been removed", "not available", "no longer available"), "Ev vîdeo êdî tune ye an li vir nayê dayîn.")):
         if any(k in s for k in keys):
@@ -317,8 +318,13 @@ def list_videos(url, on_item, on_progress=None, stop=None):
             return
         if (d.get("title") or "") in ("[Private video]", "[Deleted video]"):
             return
+        title = (d.get("title") or "").strip()
+        if is_facebook(u):                       # "6.7K views · 101 reactions | Nav" -> "Nav"
+            title = re.sub(r"^\d[^|]{0,50}·[^|]{0,60}\|\s*", "", title) or title
+        if is_instagram(u) and d.get("playlist_index"):      # posteke bi çend vîdeoyan: lînka hemûyan yek e, hejmar wan ji hev cuda dike
+            u += f"#dax{d['playlist_index']}"
         n[0] += 1
-        on_item({"id": str(d.get("id") or n[0]), "url": u, "title": (d.get("title") or "").strip() or str(d.get("id") or "vîdeo"),
+        on_item({"id": str(d.get("id") or n[0]), "url": u, "title": title or str(d.get("id") or "vîdeo"),
                  "duration": d.get("duration"), "list": (d.get("playlist_title") or d.get("playlist") or "").strip()})
     cmd = _base(tools) + ["--flat-playlist", "--lazy-playlist", "-j", "--yes-playlist" if whole else "--no-playlist", "--", url]
     code, err = _run(cmd, line, stop)
@@ -384,7 +390,10 @@ class VideoDownload(motor.Download):
             c += ["-f", "bv*+ba/b", "-S", sort, "--merge-output-format", "mp4/mkv"]
         if self.over:
             c.append("--force-overwrites")
-        return c + ["--", self.url]
+        url, _, k = self.url.partition("#dax")
+        if k.isdigit():
+            c += ["--playlist-items", k]
+        return c + ["--", url]
 
     def _run(self):
         st = {"base": 0, "cur": 0, "total": 0, "path": ""}
