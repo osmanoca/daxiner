@@ -288,7 +288,7 @@ class App(tk.Tk):
                     self.last_clip = m["url"]
                     if video.is_video(m["url"]):
                         self.bring_front()
-                        VideoDialog(self, m["url"])
+                        open_video(self, m["url"])
                     elif self.cfg.get("ask", True) and m.get("ask", True):
                         self.bring_front()
                         AddDialog(self, m["url"], name=m.get("name", ""), extra=extra)
@@ -384,7 +384,7 @@ class App(tk.Tk):
 
     def add_dialog(self, url=""):
         url = url or (self._clip() if re.match(r"^https?://", self._clip() or "") else "")
-        (VideoDialog if video.is_video(url) else AddDialog)(self, url)
+        (open_video if video.is_video(url) else AddDialog)(self, url)
 
     def add_videos(self, videos, folder, quality):
         """videos: [(vîdeo, stem)]. Hemû dikevin rêza li bendê."""
@@ -637,7 +637,7 @@ class AddDialog(Dialog):
             return
         if video.is_video(url):               # playlist, kanal an vîdeo: pencereya vîdeoyan
             self.destroy()
-            VideoDialog(self.app, url)
+            open_video(self.app, url)
             return
         self._checking = url
         self.i_lbl.config(text=L("Agahî tên girtin…"), fg=MUTED)
@@ -668,7 +668,7 @@ class AddDialog(Dialog):
             return
         if video.is_video(url):
             self.destroy()
-            VideoDialog(self.app, url)
+            open_video(self.app, url)
             return
         folder = self.e_dir.get().strip() or self.app.cfg["folder"]
         name = self.e_name.get().strip()
@@ -684,10 +684,32 @@ class AddDialog(Dialog):
         self.destroy()
 
 
+def open_video(app, url):
+    """Ji bo YouTubeyê pêşî dipirse: deng an vîdeo? Ji bo yên din rasterast pencereya vîdeoyan vedike."""
+    (AskDialog if video.is_youtube(url) else VideoDialog)(app, url)
+
+
+class AskDialog(Dialog):
+    def __init__(self, app, url):
+        super().__init__(app, L("Deng an vîdeo?"))
+        self.url = url
+        self.label(L("Tu dixwazî çi daxî?"), font=("Segoe UI Semibold", 11)).grid(row=0, column=0, columnspan=2, sticky="w")
+        self.label(url if len(url) < 60 else url[:57] + "…", fg=MUTED).grid(row=1, column=0, columnspan=2, sticky="w", pady=(2, 12))
+        for col, (text, mode) in enumerate(((L("🎵  Deng (MP3)"), "audio"), (L("🎬  Vîdeo"), "video"))):
+            ttk.Button(self, text=text, style="Acc.TButton", width=18,
+                       command=lambda m=mode: self.choose(m)).grid(row=2, column=col, padx=4, ipady=6)
+        ttk.Button(self, text=L("Betal"), style="Tool.TButton", command=self.destroy).grid(row=3, column=1, sticky="e", padx=4, pady=(12, 0))
+        self.center()
+
+    def choose(self, mode):
+        self.destroy()
+        VideoDialog(self.app, self.url, mode)
+
+
 class VideoDialog(Dialog):
     """Vîdeoyên playlistekê an kanalekê nîşan dide; yên hilbijartî dikevin rêzê."""
 
-    def __init__(self, app, url):
+    def __init__(self, app, url, mode=None):
         super().__init__(app, L("Vîdeo daxe"))
         self.videos, self.on, self.q, self.stop = [], set(), queue.Queue(), threading.Event()
         self.have = {d.url for d in app.items}
@@ -714,7 +736,15 @@ class VideoDialog(Dialog):
         self.names = [L(n) for n, _ in video.QUALITY]
         self.cb = ttk.Combobox(r, values=self.names, state="readonly", width=18)
         qs = [v for _, v in video.QUALITY]
-        self.cb.current(qs.index(app.cfg.get("video_q", 0)) if app.cfg.get("video_q", 0) in qs else 0)
+        mp3 = qs.index(-1)
+        if mode == "audio":
+            self.cb.current(mp3)
+            self.cb.configure(state="disabled")
+        else:
+            if mode == "video":
+                self.cb.configure(values=self.names[:mp3])      # MP3 ya dawî ye
+            last = app.cfg.get("video_q_v", 0) if mode else app.cfg.get("video_q", 0)
+            self.cb.current(qs.index(last) if last in (qs[:mp3] if mode else qs) else 0)
         self.cb.pack(side="right")
         tk.Label(r, text=L("Kalîte"), bg=CARD, fg=INK).pack(side="right", padx=8)
         self.label(L("Peldank")).grid(row=4, column=0, columnspan=3, sticky="w")
@@ -816,6 +846,8 @@ class VideoDialog(Dialog):
             folder = os.path.join(folder, motor.safe_name(self.videos[0]["list"])[:80].strip(" ."))
         quality = video.QUALITY[self.cb.current()][1]
         self.app.cfg["video_q"] = quality
+        if quality != -1:
+            self.app.cfg["video_q_v"] = quality          # kalîteya vîdeoyê ya dawî, piştî MP3 jî dimîne
         self.app.store.save_cfg(self.app.cfg)
         self.app.add_videos([(self.videos[i], video.stem_for(self.videos[i], i + 1, n, quality)) for i in sorted(self.on)], folder, quality)
         self.destroy()
