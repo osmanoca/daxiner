@@ -8,18 +8,20 @@ Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 - Gava tu lînka pelekî (zip, exe, mp4, pdf…) kopî bikî, bixwe dipirse.
 - Çend pel bi hev re (rêza li bendê), lez û dema mayî, xêza parçeyan.
 - **YouTube û TikTok**: lînka playlistekê, kanalekê an vîdeoyekê deyne; vîdeoyan hilbijêre û hemû bi hev re dakevin (heta kalîteya herî baş, an tenê MP3). Cara ewil amûrên [yt-dlp](https://github.com/yt-dlp/yt-dlp), ffmpeg û deno bixwe tên daxistin.
-- **Hemû wêne an hemû lînkên rûpelekê**: li rûpelê bişkoka rastê → Daxînera Mamoste; di Daxînerê de hilbijêre û daxe.
+- **Pelên rûpelekê bi carekê**: li rûpelê bişkoka rastê → Daxînera Mamoste → her tişt, wêne, belge, zip û rar, deng, vîdeo an tiştên din; di Daxînerê de hilbijêre û daxe.
 - **Pêveka Chrome**: gava tu di Chrome de li daxistinekê bitikînî, Daxînera Mamoste wê digire.
 - Ziman: **Kurmancî · Zazakî · Soranî · Türkçe · English**.
 - **Daxiner-Setup.exe**: bername û pêveka Chrome bi hev re saz dike.
 
 ## Pêveka Chrome saz bike
-Di Daxînera Mamoste de li jor **🧩 Pêveka Chrome** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe, rêya peldankê tê kopîkirin û rêber li koşeyê li ser hemû paceyan dimîne:
+Di Daxînera Mamoste de li jor **🧩 Pêveka gerokê** bitikîne (an jî di dawiya sazkerê de). Chrome vedibe, rêya peldankê tê kopîkirin û rêber li koşeyê li ser hemû paceyan dimîne:
 1. Li jor rastê **⋮** → **Uzantılar** → **Uzantıları yönet** (Extensions → Manage extensions).
 2. Li jor rastê **Geliştirici modu** (Developer mode) vebike.
 3. Li jor çepê **Paketlenmemiş öğe yükle** (Load unpacked) bitikîne.
 4. **Ctrl+V**, **Enter** → **Klasör Seç** (Select Folder).
 5. Daxînera Mamoste vekirî be: êdî daxistinên Chrome diçin Daxînera Mamoste. Eger Daxînera Mamoste girtî be, Chrome bi xwe dadixe.
+
+Ev pêvek di **Microsoft Edge** de jî dixebite: di rêber de **Edge** hilbijêre.
 
 ## .exe
 Ev depo bi GitHub Actions `Daxiner.exe` çêdike: **Actions → Daxiner.exe ava bike**, an jî beşa **Releases**.

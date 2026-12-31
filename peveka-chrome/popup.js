@@ -3,11 +3,12 @@ const $ = id => document.getElementById(id);
 // kar: daxistin ji vê rûpelê
 const WHY = {
   closed: 'Pêşî Daxînera Mamoste veke.',
-  empty: 'Di vê rûpelê de tiştek nehat dîtin.',
+  empty: 'Di vê rûpelê de tiştekî wisa tune ye.',
   old: 'Nehat şandin: Daxînera Mamoste nû bike.',
-  blocked: 'Chrome nahêle ev rûpel were xwendin.',
+  blocked: 'Ev rûpel nayê xwendin.',
 };
-const buttons = [$('dax'), $('images'), $('links')];
+const KINDS = ['all', 'images', 'docs', 'archives', 'audio', 'video', 'other'];
+const buttons = [$('dax'), ...KINDS.map($)];
 let up = false, web = false;
 const refresh = () => buttons.forEach(b => { b.disabled = !up || !web; });
 const say = t => { $('msg').textContent = t; $('msg').hidden = !t; };
@@ -25,12 +26,12 @@ async function run(message) {
 chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
   const url = (tab && tab.url) || '';
   web = /^https?:/i.test(url);
-  if (!web) say('Ev rûpela Chrome bi xwe ye. Malperekê veke.');
+  if (!web) say('Ev rûpela gerokê bi xwe ye. Malperekê veke.');
   refresh();
   if (!web) return;
   $('dax').hidden = !(await chrome.runtime.sendMessage({ type: 'isVideo', url }));
   $('dax').onclick = () => run({ type: 'page', url });
-  for (const kind of ['images', 'links']) $(kind).onclick = () => run({ type: 'list', kind, tab: { id: tab.id, url, title: tab.title } });
+  for (const kind of KINDS) $(kind).onclick = () => run({ type: 'list', kind, tab: { id: tab.id, url, title: tab.title } });
 });
 
 fetch('http://127.0.0.1:47321/ping').then(r => r.json()).then(j => {

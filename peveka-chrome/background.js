@@ -70,72 +70,110 @@ async function sendPage(url, referrer) {
   return 'no';
 }
 
-// Di rûpelê de dixebite (executeScript): hemû wêne an hemû lînk. Divê bi serê xwe be, tiştekî ji derve bi kar nayne.
-function collect(kind) {
-  const out = new Map();
-  const abs = u => { try { const x = new URL(u, document.baseURI); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
-  const put = (u, name, w, h) => { u = u && abs(u); if (u && !out.has(u)) out.set(u, { url: u, name: (name || '').trim().replace(/\s+/g, ' ').slice(0, 200), w: w || 0, h: h || 0 }); };
-  if (kind === 'links') {
-    const here = location.href.split('#')[0];
-    for (const a of document.querySelectorAll('a[href], area[href]')) {
-      const u = abs(a.getAttribute('href')).split('#')[0];
-      if (u && u !== here) put(u, a.innerText || a.title || a.getAttribute('aria-label'));
-    }
-    return [...out.values()];
-  }
-  const IMG = /\.(jpe?g|png|gif|webp|avif|bmp|svg|tiff?)$/i;
-  const isImg = u => { try { return IMG.test(new URL(u, document.baseURI).pathname); } catch (e) { return false; } };
+// cureyên pelan ji bo her beşê ya menuyê
+const TYPES = {
+  images: 'jpg jpeg jpe jfif png gif webp svg svgz bmp tif tiff ico avif heic heif jxl psd raw cr2 nef dng',
+  docs: 'html htm mht mhtml pdf doc docx docm dot dotx odt rtf txt md log tex xls xlsx xlsm ods csv tsv ppt pptx pps ppsx odp epub mobi azw azw3 djvu fb2 chm xps xml json yaml yml',
+  archives: 'zip zipx rar 7z tar gz tgz bz2 tbz2 xz txz zst lz lzma iso cab arj',
+  audio: 'mp3 wav flac m4a m4b aac ogg oga opus wma aiff aif amr ape mid midi mka ac3',
+  video: 'mp4 mkv avi mov webm wmv flv m4v 3gp mpg mpeg ts m2ts vob ogv',
+  other: 'exe msi msix apk xapk aab appx dmg pkg deb rpm appimage jar bin img torrent srt vtt ass sub ttf otf woff woff2 eot ai eps cdr sketch fig dwg dxf stl obj sql db sqlite iss reg',
+};
+const KINDS = [
+  ['all', '⬇ Her tiştî daxe'],
+  ['images', '🖼 Hemû wêneyan daxe'],
+  ['docs', '📄 Hemû belgeyan daxe (html, pdf, docx, txt…)'],
+  ['archives', '🗜 Hemû zip û rar daxe'],
+  ['audio', '🎵 Hemû dengan daxe (mp3, wav…)'],
+  ['video', '🎬 Hemû vîdeoyan daxe (mp4, mkv…)'],
+  ['other', '📦 Tiştên din daxe (exe, apk, torrent…)'],
+];
+
+// Di rûpelê de dixebite (executeScript): pelên beşekê kom dike. Divê bi serê xwe be, tiştekî ji derve bi kar nayne.
+function collect(kind, types) {
+  const out = new Map(), group = {};
+  for (const g in types) for (const e of types[g].split(' ')) group[e] = g;
+  const abs = u => { try { const x = new URL(u, document.baseURI); x.hash = ''; return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+  const last = p => { try { return decodeURIComponent(p.split('/').pop()); } catch (e) { return p.split('/').pop(); } };
+  const ext = n => { const m = /[^.]\.([a-z0-9]{1,8})$/i.exec(n); return m ? group[m[1].toLowerCase()] : undefined; };
+  // [beş, navê pelî]; "page" = rûpeleke asayî
+  const what = (u, dl) => {
+    const x = new URL(u), n = last(x.pathname);
+    if (dl && ext(dl)) return [ext(dl), dl];
+    if (ext(n) && !/^[^.]+:/.test(n)) return [ext(n), ''];                      // "File:x.jpg" (Wikipedia) rûpel e
+    for (const v of x.searchParams.values()) { const q = last(v); if (!/\s/.test(q) && ext(q) && !ext(n)) return [ext(q), q]; }
+    return [dl === null ? 'page' : 'other', dl || ''];
+  };
+  const put = (u, g, name, file, w, h) => {
+    if (!u || (kind !== 'all' && g !== kind)) return;
+    if (!out.has(u)) out.set(u, { url: u, g, name: (name || '').trim().replace(/\s+/g, ' ').slice(0, 200), file: (file || '').slice(0, 200), w: w || 0, h: h || 0 });
+  };
   const biggest = set => {                                   // srcset: ya herî mezin
     let best = '', n = -1;
     for (const m of (set || '').matchAll(/(\S+?)(?:\s+([\d.]+)[wx])?\s*(?:,\s+|,?$)/g)) if (m[1] && (+m[2] || 0) > n) { best = m[1]; n = +m[2] || 0; }
     return best;
   };
+  const isImg = u => u && what(u, null)[0] === 'images';
   for (const i of document.images) {
     if (i.complete && i.naturalWidth && i.naturalWidth <= 48 && i.naturalHeight <= 48) continue;      // îkon
-    const a = i.closest('a[href]');
-    if (a && isImg(a.href)) { put(a.href, i.alt); continue; }                                            // wêneya mezin li pişt ya biçûk
-    const set = biggest(i.getAttribute('srcset') || i.dataset.srcset || i.dataset.lazySrcset);
-    const u = set || i.dataset.src || i.dataset.lazySrc || i.dataset.original || i.currentSrc || i.src;
-    const same = u && abs(u) === (i.currentSrc || i.src);
-    put(u, i.alt, same ? i.naturalWidth : 0, same ? i.naturalHeight : 0);
+    const a = i.closest('a[href]'), big = a && abs(a.href);
+    if (isImg(big)) { put(big, 'images', i.alt); continue; }                                             // wêneya mezin li pişt ya biçûk
+    const u = abs(biggest(i.getAttribute('srcset') || i.dataset.srcset || i.dataset.lazySrcset) || i.dataset.src || i.dataset.lazySrc || i.dataset.original || i.currentSrc || i.src);
+    const same = u && u === abs(i.currentSrc || i.src);
+    put(u, 'images', i.alt, '', same ? i.naturalWidth : 0, same ? i.naturalHeight : 0);
   }
-  for (const a of document.querySelectorAll('a[href]')) if (isImg(a.href)) put(a.href, a.innerText);
   for (const e of document.querySelectorAll('[style*="background"]')) {
     const m = /url\(["']?([^"')]+)/.exec(e.style.backgroundImage || '');
-    if (m) put(m[1], e.title);
+    if (m) put(abs(m[1]), 'images', e.title);
   }
-  return [...out.values()];
+  for (const m of document.querySelectorAll('audio, video')) {
+    const g = m.localName;
+    for (const x of [m, ...m.querySelectorAll('source')]) if (x.src) put(abs(x.src), g, m.title || m.getAttribute('aria-label'));
+  }
+  for (const e of document.querySelectorAll('embed[src], object[data], iframe[src]')) {
+    const u = abs(e.getAttribute('src') || e.getAttribute('data'));
+    if (u) { const [g, f] = what(u, null); if (g !== 'page' && !/\.html?$/i.test(new URL(u).pathname)) put(u, g, e.title, f); }
+  }
+  const here = abs(location.href);
+  for (const a of document.querySelectorAll('a[href], area[href]')) {
+    const u = abs(a.getAttribute('href'));
+    if (!u || u === here) continue;
+    const [g, f] = what(u, a.hasAttribute('download') ? a.getAttribute('download') : null);
+    put(u, g, a.innerText || a.title || a.getAttribute('aria-label'), f);
+  }
+  return [...out.values()].sort((a, b) => (a.g === 'page') - (b.g === 'page'));      // rûpelên asayî li dawiyê
 }
 
 async function sendAll(kind, tab) {
   if (!(await alive())) { flag('!', '#c62828', 'Pêşî Daxînera Mamoste veke.'); return 'closed'; }
   try {
-    const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: collect, args: [kind] });
+    const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: collect, args: [kind, TYPES] });
     const seen = new Set(), items = [];
     for (const r of res) for (const x of r.result || []) if (!seen.has(x.url)) { seen.add(x.url); items.push(x); }
-    if (!items.length) { flag('0', '#66737c', kind === 'images' ? 'Di vê rûpelê de wêne tune ne.' : 'Di vê rûpelê de lînk tune ne.'); return 'empty'; }
+    if (!items.length) { flag('0', '#66737c', 'Di vê rûpelê de tiştekî wisa tune ye.'); return 'empty'; }
     // cookie tenê yên malpera rûpelê ne; Daxîner wan tenê ji heman malperê re dişîne
     const body = { kind, page: tab.url, title: tab.title || '', items: items.slice(0, 5000), cookie: await cookieFor(tab.url) };
     const r = await fetch(API + '/list', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.ok) { flag('✓', '#2e7d32', 'Hate şandin Daxînera Mamoste', 3000); return 'ok'; }
     flag('!', '#c62828', 'Nehat şandin: Daxînera Mamoste nû bike.');
     return 'old';
-  } catch (e) { flag('!', '#c62828', 'Chrome nahêle ev rûpel were xwendin.'); return 'blocked'; }
+  } catch (e) { flag('!', '#c62828', 'Ev rûpel nayê xwendin.'); return 'blocked'; }
 }
 
-// bişkoka rastê ya mişkê: li ser lînk/vîdeo/wêne li her derê; li ser rûpelê bi xwe tenê li YouTube û TikTokê
+// bişkoka rastê ya mişkê, li her derê rûpelê: pêşî tiştê ku li ser hatiye tikandin, paşê heft beş
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'dax-link', title: '⬇ Bi Daxînera Mamoste daxe', contexts: ['link', 'video', 'audio', 'image'] });
-    chrome.contextMenus.create({ id: 'dax-page', title: '⬇ Vê vîdeoyê an lîsteyê bi Daxînera Mamoste daxe', contexts: ['page', 'selection'],
-      documentUrlPatterns: ['*://*.youtube.com/*', '*://youtu.be/*', '*://*.tiktok.com/*'] });
-    const web = { contexts: ['page', 'selection'], documentUrlPatterns: ['http://*/*', 'https://*/*'] };
-    chrome.contextMenus.create({ id: 'dax-images', title: '🖼 Hemû wêneyên vê rûpelê daxe', ...web });
-    chrome.contextMenus.create({ id: 'dax-links', title: '🔗 Hemû lînkên vê rûpelê daxe', ...web });
+    const add = o => chrome.contextMenus.create({ documentUrlPatterns: ['http://*/*', 'https://*/*'], ...o });
+    const here = ['link', 'video', 'audio', 'image'], video = ['*://*.youtube.com/*', '*://youtu.be/*', '*://*.tiktok.com/*'];
+    add({ id: 'dax-link', title: '⬇ Tenê vê daxe', contexts: here });
+    add({ id: 'dax-page', title: '⬇ Vê vîdeoyê an lîsteyê daxe', contexts: ['page', 'frame', 'selection'], documentUrlPatterns: video });
+    add({ id: 'sep1', type: 'separator', contexts: here });
+    add({ id: 'sep2', type: 'separator', contexts: ['page', 'frame', 'selection'], documentUrlPatterns: video });
+    for (const [k, title] of KINDS) add({ id: 'all-' + k, title, contexts: ['page', 'frame', 'selection', ...here] });
   });
 });
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === 'dax-images' || info.menuItemId === 'dax-links') { await sendAll(info.menuItemId.slice(4), tab); return; }
+  if (info.menuItemId.startsWith('all-')) { await sendAll(info.menuItemId.slice(4), tab); return; }
   const page = (tab && tab.url) || info.pageUrl || '';
   let url = info.menuItemId === 'dax-page' ? page : (info.linkUrl || info.srcUrl || '');
   if (!info.linkUrl && isVideo(page) && info.mediaType !== 'image') url = page;     // vîdeoya YouTubeyê "blob:" e: rûpelê bişîne

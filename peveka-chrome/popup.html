@@ -13,9 +13,11 @@
   button:disabled{opacity:.45;cursor:default}
   #dax{background:#1f6feb;border-color:#1f6feb;color:#fff}
   #dax:hover:enabled{background:#1a5fd0}
+  #kinds{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #kinds button{margin:0}
   #msg{color:#c62828;margin:6px 0 0}
   [hidden]{display:none!important}
-  #all{margin:12px 0 0;padding-top:10px;border-top:1px solid #dde3e8;color:#66737c;font-size:12px;line-height:1.4}
+  #note{margin:12px 0 0;padding-top:10px;border-top:1px solid #dde3e8;color:#66737c;font-size:12px;line-height:1.4}
 </style></head>
 <body>
   <h1><img src="icon48.png" alt="">Daxînera Mamoste</h1>
@@ -23,10 +25,17 @@
 
   <h2>Ji vê rûpelê daxe</h2>
   <button id="dax" hidden>⬇ Vîdeo an lîsteya vê rûpelê</button>
-  <button id="images">🖼 Hemû wêneyên vê rûpelê</button>
-  <button id="links">🔗 Hemû lînkên vê rûpelê</button>
+  <button id="all">⬇ Her tişt</button>
+  <div id="kinds">
+    <button id="images">🖼 Wêne</button>
+    <button id="docs">📄 Belge</button>
+    <button id="archives">🗜 Zip, rar</button>
+    <button id="audio">🎵 Deng</button>
+    <button id="video">🎬 Vîdeo</button>
+    <button id="other">📦 Tiştên din</button>
+  </div>
   <div id="msg" hidden></div>
 
-  <p id="all">Her pelê ku tu di Chrome de daxî, bi xwe diçe Daxînera Mamoste.</p>
+  <p id="note">Her pelê ku tu di gerokê de daxî, bi xwe diçe Daxînera Mamoste.</p>
   <script src="popup.js"></script>
 </body></html>

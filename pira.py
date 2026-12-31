@@ -67,12 +67,13 @@ class _H(BaseHTTPRequestHandler):
         try:
             n = min(int(self.headers.get("Content-Length", "0")), 200000 if self.path == "/add" else 8000000)
             d = json.loads(self.rfile.read(n).decode("utf-8"))
-            if self.path == "/list":              # hemû wêne an hemû lînkên rûpelekê
-                items = [{"url": str(x["url"]), "name": str(x.get("name") or ""), "w": int(x.get("w") or 0), "h": int(x.get("h") or 0)}
+            if self.path == "/list":              # pelên rûpelekê: hemû an yek beş (wêne, belge…)
+                items = [{"url": str(x["url"]), "name": str(x.get("name") or ""), "w": int(x.get("w") or 0), "h": int(x.get("h") or 0),
+                          "g": str(x.get("g") or ""), "file": str(x.get("file") or "")}
                          for x in d.get("items", [])[:5000] if str(x.get("url", "")).startswith(("http://", "https://"))]
                 if not items:
                     return self._send(400, {"ok": False, "error": "items"})
-                inbox.put({"type": "list", "kind": "images" if d.get("kind") == "images" else "links", "page": str(d.get("page") or ""),
+                inbox.put({"type": "list", "kind": str(d.get("kind") or "all"), "page": str(d.get("page") or ""),
                            "title": str(d.get("title") or ""), "cookie": str(d.get("cookie") or ""), "items": items})
                 return self._send(200, {"ok": True})
             url = str(d.get("url", ""))

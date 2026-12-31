@@ -27,8 +27,10 @@ MAKER, SITE, EMAIL = "Ahmet Acar", "", ""
 SOURCE = "https://github.com/osmanoca/daxiner"
 EXT_URL = "https://github.com/osmanoca/daxiner/releases/latest/download/Daxiner-Chrome.zip"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
-EXTS = ("zip", "rar", "7z", "tar", "gz", "exe", "msi", "apk", "iso", "img", "mp4", "mkv", "avi", "mov", "webm", "mp3", "flac",
-        "wav", "m4a", "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "jpg", "jpeg", "png", "gif", "bin", "dmg", "deb", "torrent")
+# lînkên ku ji clipboardê tên girtin (heman lîste di peveka-chrome/background.js de: TYPES). Yên ku pirî caran rûpel in (html, xml, json…) ne tê de ne.
+EXTS = set("""zip rar 7z tar gz tgz bz2 xz zst iso cab exe msi msix apk xapk dmg pkg deb rpm appimage jar bin img torrent
+    mp4 mkv avi mov webm wmv flv m4v 3gp mpg mpeg ogv mp3 wav flac m4a m4b aac ogg opus wma aiff mid srt
+    pdf epub mobi azw3 djvu fb2 doc docx odt rtf xls xlsx ods csv ppt pptx odp jpg jpeg png gif webp bmp tif tiff heic psd ttf otf""".split())
 
 
 def appdata():
@@ -60,7 +62,7 @@ def looks_like_download(t):
     if not re.match(r"^https?://\S+$", t) or len(t) > 2000:
         return False
     path = t.split("?", 1)[0].split("#", 1)[0].lower()
-    return any(path.endswith("." + e) for e in EXTS)
+    return path.rsplit("/", 1)[-1].rpartition(".")[2] in EXTS
 
 
 def ext_dirs():
@@ -71,6 +73,17 @@ def ext_dirs():
     if getattr(sys, "frozen", False) and os.path.isfile(os.path.join(near, "manifest.json")):
         src = near
     return src, os.path.join(appdata(), "peveka-chrome")
+
+
+BROWSERS = {"Chrome": r"Google\Chrome\Application\chrome.exe", "Edge": r"Microsoft\Edge\Application\msedge.exe"}
+
+
+def browser_exe(b):
+    for v, d in (("PROGRAMFILES", r"C:\Program Files"), ("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), ("LOCALAPPDATA", "")):
+        p = os.path.join(os.environ.get(v, d), BROWSERS[b])
+        if os.path.exists(p):
+            return p
+    return None
 
 
 def ext_refresh():
@@ -146,7 +159,7 @@ class App(tk.Tk):
                       bg=(ACC if on else INK), fg=("white" if on else "#c9d6df"), activebackground="#2b4152", activeforeground="white",
                       command=lambda c=code: self.set_lang(c)).pack(side="right", padx=(3, 0))
         tk.Label(top, text="🌐", bg=INK, fg="#c9d6df").pack(side="right", padx=(0, 4))
-        for txt, cmd in ((L("ℹ  Derbar"), lambda: AboutDialog(self)), (L("🧩  Pêveka Chrome"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
+        for txt, cmd in ((L("ℹ  Derbar"), lambda: AboutDialog(self)), (L("🧩  Pêveka gerokê"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
             tk.Button(top, text=txt, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
                       bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
                       command=cmd).pack(side="right", padx=(0, 8))
@@ -194,8 +207,8 @@ class App(tk.Tk):
         self.bind("<Control-n>", lambda e: self.add_dialog())
         self.bind("<Control-v>", lambda e: self.add_dialog(self._clip()) if self.focus_get() in (self, self.tree) else None)
 
-    def install_ext(self):
-        """Pêveka Chrome: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê, Chrome vedike û rêberê nîşan dide."""
+    def install_ext(self, which=None):
+        """Pêveka Chrome û Edge: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê, Chrome vedike û rêberê nîşan dide."""
         src, dst = ext_dirs()
         try:
             if os.path.isdir(dst):
@@ -214,21 +227,17 @@ class App(tk.Tk):
         self.clipboard_clear()
         self.clipboard_append(dst)
         self.last_clip = dst
-        exe = None
-        for p in (os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), r"Google\Chrome\Application\chrome.exe"),
-                  os.path.join(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"), r"Google\Chrome\Application\chrome.exe"),
-                  os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\Application\chrome.exe")):
-            if p and os.path.exists(p):
-                exe = p
-                break
+        found = {b: browser_exe(b) for b in BROWSERS}
+        which = which or ("Edge" if found["Edge"] and not found["Chrome"] else "Chrome")
+        exe = found[which]
         if exe:
             try:
-                subprocess.Popen([exe])      # Chrome "chrome://extensions" ji derve qebûl nake: rêber rê nîşan dide
+                subprocess.Popen([exe])      # gerok rûpela pêvekan ji derve qebûl nake: rêber rê nîşan dide
             except Exception:
                 exe = None
         if self.guide and self.guide.winfo_exists():
             self.guide.destroy()
-        self.guide = ExtGuide(self, dst, bool(exe))
+        self.guide = ExtGuide(self, dst, which, bool(exe))
 
     def set_lang(self, code):
         if code == ziman.lang:
@@ -244,9 +253,9 @@ class App(tk.Tk):
         self._build()
         self._fill()
         if self.guide and self.guide.winfo_exists():
-            dst, found = self.guide.path, self.guide.found
+            dst, which, found = self.guide.path, self.guide.which, self.guide.found
             self.guide.destroy()
-            self.guide = ExtGuide(self, dst, found)
+            self.guide = ExtGuide(self, dst, which, found)
         try:
             self.tree.selection_set([i for i in sel if self.tree.exists(i)])
         except Exception:
@@ -585,26 +594,32 @@ def work_area(w):
 
 
 class ExtGuide(tk.Toplevel):
-    """Rêberê sazkirina pêveka Chrome: li koşeya jêr a rastê, li ser hemû paceyan, heta ku bikarhêner bigire.
+    """Rêberê sazkirina pêveka Chrome an Edge: li koşeya jêr a rastê, li ser hemû paceyan, heta ku bikarhêner bigire.
 
-    Ne "transient" e û "grab" nake: divê bikarhêner bikaribe di Chrome de bixebite û rêber li ber çavan bimîne.
+    Ne "transient" e û "grab" nake: divê bikarhêner bikaribe di gerokê de bixebite û rêber li ber çavan bimîne.
     """
 
-    def __init__(self, app, path, found):
+    def __init__(self, app, path, which, found):
         super().__init__(app)
-        self.app, self.path, self.found = app, path, found
-        self.title(L("Pêveka Chrome saz bike"))
+        self.app, self.path, self.which, self.found = app, path, which, found
+        self.title(L("Pêveka gerokê saz bike"))
         self.configure(bg=CARD, padx=16, pady=12, highlightthickness=2, highlightbackground=ACC)
         self.resizable(False, False)
         self.attributes("-topmost", True)
 
         def lbl(master, t, **kw):
             return tk.Label(master, text=t, bg=CARD, fg=kw.pop("fg", INK), anchor="w", justify="left", **kw)
+        t = tk.Frame(self, bg=CARD)
+        t.pack(fill="x", pady=(0, 6))
+        for b in BROWSERS:
+            ttk.Button(t, text=b, style="Acc.TButton" if b == which else "Tool.TButton", command=lambda b=b: b == self.which or app.install_ext(b)).pack(side="left", padx=(0, 8))
         if not found:
-            lbl(self, L("Chrome nehat dîtin: bi xwe veke."), fg=RED).pack(fill="x", pady=(0, 6))
-        for n, t in enumerate((L("Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
-                               L("Li jor rastê «Geliştirici modu» (Developer mode) vebike."),
-                               L("Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne."),
+            lbl(self, L("{b} nehat dîtin: bi xwe veke.", b=which), fg=RED).pack(fill="x", pady=(0, 6))
+        edge = which == "Edge"
+        for n, t in enumerate((L("Di Edge de li jor rastê li ⋯ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).") if edge else
+                               L("Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
+                               L("Li aliyê çepê «Geliştirici modu» (Developer mode) vebike.") if edge else L("Li jor rastê «Geliştirici modu» (Developer mode) vebike."),
+                               L("Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne.") if edge else L("Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne."),
                                L("Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.")), 1):
             f = tk.Frame(self, bg=CARD)
             f.pack(fill="x", pady=3)
@@ -901,19 +916,20 @@ class VideoDialog(Dialog):
         self.destroy()
 
 
-IMG_EXTS = ("jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "tif", "tiff")
+IMG_EXTS = ("jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "tif", "tiff", "jpe", "jfif", "ico", "heic", "heif", "jxl", "psd")
+KINDS = {"all": "Her tişt", "images": "Wêne", "docs": "Belge", "archives": "Zip û rar", "audio": "Deng", "video": "Vîdeo", "other": "Tiştên din"}
 
 
 class ListDialog(Dialog):
-    """Hemû wêne an hemû lînkên rûpelekê (ji pêveka Chrome): bikarhêner hildibijêre, yên hilbijartî dikevin rêzê."""
+    """Pelên rûpelekê, hemû an yek beş (ji pêveka gerokê): bikarhêner hildibijêre, yên hilbijartî dikevin rêzê."""
 
     def __init__(self, app, m):
-        self.images = m["kind"] == "images"
-        super().__init__(app, L("Hemû wêne") if self.images else L("Hemû lînk"))
+        super().__init__(app, L(KINDS.get(m["kind"], "Her tişt")))
         self.m, self.items = m, m["items"]
         have = {d.url for d in app.items}
-        # lînk: tenê yên pelan ji xwe hilbijartî ne, rûpelên din na
-        self.on = {i for i, x in enumerate(self.items) if x["url"] not in have and (self.images or looks_like_download(x["url"]))}
+        # "Her tişt": rûpelên malperê (bê paşgir an html) di lîsteyê de ne, lê ji xwe ne hilbijartî ne
+        self.on = {i for i, x in enumerate(self.items) if x["url"] not in have and x["g"] != "page"
+                   and not (m["kind"] == "all" and x["g"] == "docs" and re.search(r"\.html?$", self.file_name(x), re.I))}
         self.label((m["title"] or m["page"])[:85], font=("Segoe UI Semibold", 11)).grid(row=0, column=0, columnspan=3, sticky="w")
         r = tk.Frame(self, bg=CARD)
         r.grid(row=1, column=0, columnspan=3, sticky="we", pady=6)
@@ -925,9 +941,9 @@ class ListDialog(Dialog):
         tk.Label(r, text=L("Parzûn (mînak: jpg, pdf)"), bg=CARD, fg=MUTED).pack(side="right", padx=8)
         f = tk.Frame(self, bg=CARD)
         f.grid(row=2, column=0, columnspan=3, sticky="we")
-        self.tree = ttk.Treeview(f, columns=("on", "nav", "mez", "url"), show="headings", height=13, selectmode="browse")
-        for c, t, w, a in (("on", "✔", 40, "center"), ("nav", L("Navê pelî"), 260, "w"), ("mez", L("Mezinahî") if self.images else "", 90 if self.images else 10, "center"),
-                           ("url", L("Lînk (URL)"), 380, "w")):
+        self.tree = ttk.Treeview(f, columns=("on", "nav", "cure", "mez", "url"), show="headings", height=13, selectmode="browse")
+        for c, t, w, a in (("on", "✔", 40, "center"), ("nav", L("Navê pelî"), 250, "w"), ("cure", L("Cure"), 90, "center"), ("mez", L("Mezinahî"), 90, "center"),
+                           ("url", L("Lînk (URL)"), 320, "w")):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor=a, stretch=(c == "url"))
         sb = ttk.Scrollbar(f, orient="vertical", command=self.tree.yview)
@@ -956,8 +972,8 @@ class ListDialog(Dialog):
     _click = VideoDialog._click
 
     def file_name(self, x):
-        n = urllib_name(x["url"])
-        if self.images:
+        n = motor.safe_name(x["file"]) if x["file"] else urllib_name(x["url"])
+        if x["g"] == "images":
             b, e = os.path.splitext(n)
             if e[1:].lower() not in IMG_EXTS:          # paşgira rast piştî daxistinê ji pelê tê zanîn
                 n = motor.safe_name((x["name"] or b)[:80]).replace(".", "_")
@@ -969,8 +985,9 @@ class ListDialog(Dialog):
         for i, x in enumerate(self.items):
             if words and not any(w in x["url"].lower() or w in x["name"].lower() for w in words):
                 continue
-            name = self.file_name(x) if self.images else (x["name"] or urllib_name(x["url"]))
-            self.tree.insert("", "end", iid=str(i), values=("☑" if i in self.on else "☐", name, f"{x['w']}×{x['h']}" if x["w"] else "", x["url"]))
+            name = (x["name"] if x["g"] == "page" else "") or self.file_name(x)
+            cure = L("Rûpel") if x["g"] == "page" else L(KINDS.get(x["g"], ""))
+            self.tree.insert("", "end", iid=str(i), values=("☑" if i in self.on else "☐", name, cure, f"{x['w']}×{x['h']}" if x["w"] else "", x["url"]))
         self._count()
 
     def _count(self):
