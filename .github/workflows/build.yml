@@ -19,9 +19,6 @@ jobs:
         run: pip install pyinstaller pillow
       - name: Îkon
         run: python make_icon.py
-      - name: Guherto
-        shell: bash
-        run: sed -i 's/^VER = .*/VER = "1.2.${{ github.run_number }}"/' guherto.py && cat guherto.py
       - name: Ava bike
         run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "peveka-chrome;peveka-chrome" --add-data "peveka-firefox;peveka-firefox" daxiner.py
       - name: Pêveka Chrome
@@ -57,7 +54,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.${{ github.run_number }}
-          name: Daxînera Mamoste 1.2.${{ github.run_number }}
+          name: Daxînera Mamoste 1.2
           files: |
             dist/Daxiner-Setup.exe
             dist/Daxiner.exe

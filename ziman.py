@@ -140,6 +140,8 @@ T = {
     'Di vê kanalê de vîdeo tune ne.': ('Bu kanalda video yok.', 'This channel has no videos.'),
     'Ev vîdeo êdî tune ye an li vir nayê dayîn.': ('Bu video artık yok veya bölgenizde sunulmuyor.', 'This video no longer exists or is not available here.'),
     'Ji bo vê vîdeoyê têketina hesabê lazim e.': ('Bu video için hesap girişi gerekiyor.', 'This video requires signing in.'),
+    'Di vê lînkê de vîdeo tune ye.': ('Bu bağlantıda video yok.', 'There is no video at this link.'),
+    'Malper vê vîdeoyê nade. Dibe ku ew ne ji her kesî re vekirî be.': ('Site bu videoyu vermiyor. Herkese açık olmayabilir.', 'The site does not give out this video. It may not be public.'),
 }
 
 # Zazakî (Kirmanckî) û Soranî — bi heman mifteyên Kurmancî
@@ -203,6 +205,8 @@ DIQ = {
     'Di vê kanalê de vîdeo tune ne.': 'Nê kanalî de vîdeoyî çinê yê.',
     'Ev vîdeo êdî tune ye an li vir nayê dayîn.': 'No vîdeo êdî çin o ya zî tîya nêdîyeno.',
     'Ji bo vê vîdeoyê têketina hesabê lazim e.': 'Seba nê vîdeoyî cikewtişê hesabî lazim o.',
+    'Di vê lînkê de vîdeo tune ye.': 'Nê girêyî de vîdeo çin o.',
+    'Malper vê vîdeoyê nade. Dibe ku ew ne ji her kesî re vekirî be.': 'Sîte nê vîdeoyî nêdano. Beno ke seba her kesî akerde nêbo.',
     '{b} nehat dîtin: bi xwe veke.': '{b} nêame dîyene: ti bi xo ake.',
     'Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).': 'Chrome de, cor de raşt de ⋮ bitikne, badê cû «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).',
     'Li jor rastê «Geliştirici modu» (Developer mode) vebike.': 'Cor de raşt de «Geliştirici modu» (Developer mode) ake.',
@@ -294,6 +298,8 @@ CKB = {
     'Di vê kanalê de vîdeo tune ne.': 'لەم کەناڵەدا ڤیدیۆ نییە.',
     'Ev vîdeo êdî tune ye an li vir nayê dayîn.': 'ئەم ڤیدیۆیە چیتر نییە یان لێرە بەردەست نییە.',
     'Ji bo vê vîdeoyê têketina hesabê lazim e.': 'بۆ ئەم ڤیدیۆیە چوونەژوورەوەی هەژمار پێویستە.',
+    'Di vê lînkê de vîdeo tune ye.': 'لەم بەستەرەدا ڤیدیۆ نییە.',
+    'Malper vê vîdeoyê nade. Dibe ku ew ne ji her kesî re vekirî be.': 'ماڵپەڕەکە ئەم ڤیدیۆیە نادات. لەوانەیە بۆ هەمووان کراوە نەبێت.',
     '{b} nehat dîtin: bi xwe veke.': '{b} نەدۆزرایەوە: خۆت بیکەرەوە.',
     'Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).': 'لە Chrome، لە سەرەوەی لای ڕاست کرتە لە ⋮ بکە، پاشان «Uzantılar» ← «Uzantıları yönet» (Extensions ← Manage extensions).',
     'Li jor rastê «Geliştirici modu» (Developer mode) vebike.': 'لە سەرەوەی لای ڕاست «Geliştirici modu» (Developer mode) چالاک بکە.',

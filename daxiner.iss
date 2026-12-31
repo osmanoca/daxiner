@@ -1,13 +1,16 @@
 ﻿; Daxîner — sazkerê Windowsê (Inno Setup 6). Bername û pêveka Chrome, Edge û Firefoxê bi hev re saz dike.
-#define AppVer GetEnv("DAXINER_VER")
-#if AppVer == ""
-  #define AppVer "1.2"
+; guhertoya ku tê dîtin (wek di guherto.py de) û jimareya avakirinê (tenê di taybetiyên pelî de)
+#define AppVer "1.2"
+#define BuildVer GetEnv("DAXINER_VER")
+#if BuildVer == ""
+  #define BuildVer "1.2.0"
 #endif
 
 [Setup]
 AppId={{6F1B6C1E-4C7B-4E0E-9B7A-DA51E2A0D0A1}
 AppName=Daxînera Mamoste
 AppVersion={#AppVer}
+VersionInfoVersion={#BuildVer}
 AppPublisher=Ahmet Acar
 DefaultDirName={localappdata}\Programs\Daxiner
 DefaultGroupName=Daxînera Mamoste
@@ -68,3 +71,14 @@ Filename: "{app}\Daxiner.exe"; Description: "{cm:Open}"; Flags: nowait postinsta
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /IM Daxiner.exe /F"; Flags: runhidden; RunOnceId: "KillDaxiner"
+
+[Code]
+{ Daxînera vekirî pelê .exe digire: berî kopîkirinê wê bigire. Daxistin ji cihê xwe didomin. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  R: Integer;
+begin
+  Exec(ExpandConstant('{cmd}'), '/C taskkill /IM Daxiner.exe /T /F', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Sleep(800);
+  Result := '';
+end;

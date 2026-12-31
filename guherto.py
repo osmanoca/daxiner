@@ -1,2 +1,2 @@
-"""Guhertoya bernameyê. GitHub Actions gava .exe ava dike VER bi hejmara rast diguherîne (1.2.N)."""
+"""Guhertoya ku bikarhêner dibîne (bername, Derbar, pêvek). Di daxiner.iss û navê weşanê (build.yml) de jî heman e."""
 VER = "1.2"

@@ -1,4 +1,4 @@
-"""Daxîner — vîdeo: playlist û vîdeoyên YouTubeyê, kanal û vîdeoyên TikTokê.
+"""Daxîner — vîdeo: playlist û vîdeoyên YouTubeyê, kanal û vîdeoyên TikTokê, vîdeoyên Facebook û Instagramê.
 
 Lînkên van malperan rasterast nayên daxistin; yt-dlp wan vedike. Amûr (yt-dlp, û ji bo YouTubeyê deno + ffmpeg)
 cara ewil ji GitHubê tên daxistin, bi SHA-256 tên kontrolkirin û di %APPDATA%\\Daxiner\\amur de dimînin.
@@ -62,8 +62,18 @@ def is_tiktok(url):
     return h == "tiktok.com" or h.endswith(".tiktok.com")
 
 
+def is_facebook(url):
+    h = _host(url)
+    return h in ("fb.watch", "facebook.com") or h.endswith(".facebook.com")
+
+
+def is_instagram(url):
+    h = _host(url)
+    return h == "instagram.com" or h.endswith(".instagram.com")
+
+
 def is_video(url):
-    """Gelo ev lînka vîdeo, playlist an kanaleke YouTube/TikTokê ye?"""
+    """Gelo ev lînka vîdeo, playlist an kanaleke YouTube/TikTokê, an vîdeoyeke Facebook/Instagramê ye?"""
     if not re.match(r"^https?://\S+$", url.strip()):
         return False
     u = urllib.parse.urlparse(url.strip())
@@ -73,6 +83,13 @@ def is_video(url):
             bool(re.match(r"^/(@[^/]+|(channel|c|user|shorts|live|embed)/[^/]+)", u.path))
     if is_tiktok(url):
         return bool(re.match(r"^/(@[^/]+|t/[^/]+)", u.path)) or (_host(url) in ("vm.tiktok.com", "vt.tiktok.com") and len(u.path) > 1)
+    if is_facebook(url):                      # heman rêzik di peveka-chrome/background.js de: isVideo
+        if _host(url) == "fb.watch":
+            return len(u.path) > 1
+        return (bool(re.match(r"^/(watch|video\.php|story\.php|permalink\.php)/?", u.path)) and bool(re.search(r"(^|&)(v|story_fbid)=\w", u.query))) or \
+            bool(re.match(r"^/(reel/\d|share/[vr]/\w|[^/]+/videos/(.+/)?\d|[^/]+/posts/\w|groups/[^/]+/(posts|permalink)/\d)", u.path))
+    if is_instagram(url):
+        return bool(re.match(r"^/([^/]+/)?(p|reels?|tv)/(?!audio/)[\w-]{5,}", u.path)) or bool(re.match(r"^/share/((p|reel)/)?[\w-]{5,}", u.path))
     return False
 
 
@@ -98,7 +115,7 @@ def needed(url, quality=0):
     n = ["yt-dlp"]
     if is_youtube(url):
         n.append("deno")
-    if is_youtube(url) or quality < 0:
+    if not is_tiktok(url) or quality < 0:           # deng û wêne ji hev cuda tên
         n.append("ffmpeg")
     return n
 
@@ -271,8 +288,10 @@ def friendly(e):
                       (("private",), "Ev vîdeo an kanal veşartî ye."),
                       (("secondary user id",), "TikTok lîsteya vê kanalê nade. Piştî demekê dîsa biceribîne."),
                       (("does not have any videos",), "Di vê kanalê de vîdeo tune ne."),
-                      (("video unavailable", "has been removed", "not available", "no longer available"), "Ev vîdeo êdî tune ye an li vir nayê dayîn."),
-                      (("log in", "sign in", "login"), "Ji bo vê vîdeoyê têketina hesabê lazim e.")):
+                      (("log in", "sign in", "login", "logged"), "Ji bo vê vîdeoyê têketina hesabê lazim e."),
+                      (("no video formats", "there is no video"), "Di vê lînkê de vîdeo tune ye."),
+                      (("cannot parse data", "unsupported url", "empty media"), "Malper vê vîdeoyê nade. Dibe ku ew ne ji her kesî re vekirî be."),
+                      (("video unavailable", "has been removed", "not available", "no longer available"), "Ev vîdeo êdî tune ye an li vir nayê dayîn.")):
         if any(k in s for k in keys):
             return msg
     return re.sub(r"^\[[^\]]+\]\s*(\S+:\s)?", "", e).split("; please report")[0][:200] or "Nehat daxistin."
@@ -361,7 +380,7 @@ class VideoDownload(motor.Download):
         else:
             # h264 + m4a: li her Windowsê vedibe. res: aliyê teng, lewma ji bo vîdeoyên tîk jî rast e.
             res = f"res:{self.quality}" if self.quality else "res"
-            sort = f"vcodec:h264,{res},acodec:aac" if is_tiktok(self.url) else f"{res},fps,vcodec:h264,acodec:aac"
+            sort = f"vcodec:h264,{res},acodec:aac" if not is_youtube(self.url) else f"{res},fps,vcodec:h264,acodec:aac"
             c += ["-f", "bv*+ba/b", "-S", sort, "--merge-output-format", "mp4/mkv"]
         if self.over:
             c.append("--force-overwrites")

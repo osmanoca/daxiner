@@ -47,7 +47,7 @@ function flag(text, color, title, clearMs = 10000) {
   if (clearMs) setTimeout(() => { chrome.action.setBadgeText({ text: '' }); chrome.action.setTitle({ title: 'Daxînera Mamoste' }); }, clearMs);
 }
 
-// rûpela vîdeo, playlist an kanaleke YouTube/TikTokê? (heman rêzik di video.py de jî: is_video)
+// rûpela vîdeo, playlist an kanaleke YouTube/TikTokê, an vîdeoyeke Facebook/Instagramê? (heman rêzik di video.py de jî: is_video)
 function isVideo(url) {
   let u;
   try { u = new URL(url); } catch (e) { return false; }
@@ -57,6 +57,12 @@ function isVideo(url) {
     return u.searchParams.has('v') || u.searchParams.has('list') || /^\/(@[^/]+|(channel|c|user|shorts|live|embed)\/[^/]+)/.test(u.pathname);
   if (h === 'vm.tiktok.com' || h === 'vt.tiktok.com') return u.pathname.length > 1;
   if (h === 'tiktok.com' || h.endsWith('.tiktok.com')) return /^\/(@[^/]+|t\/[^/]+)/.test(u.pathname);
+  if (h === 'fb.watch') return u.pathname.length > 1;
+  if (h === 'facebook.com' || h.endsWith('.facebook.com'))
+    return (/^\/(watch|video\.php|story\.php|permalink\.php)\/?/.test(u.pathname) && /[?&](v|story_fbid)=\w/.test(u.search)) ||
+      /^\/(reel\/\d|share\/[vr]\/\w|[^/]+\/videos\/(.+\/)?\d|[^/]+\/posts\/\w|groups\/[^/]+\/(posts|permalink)\/\d)/.test(u.pathname);
+  if (h === 'instagram.com' || h.endsWith('.instagram.com'))
+    return /^\/([^/]+\/)?(p|reels?|tv)\/(?!audio\/)[\w-]{5,}/.test(u.pathname) || /^\/share\/((p|reel)\/)?[\w-]{5,}/.test(u.pathname);
   return false;
 }
 
@@ -165,7 +171,8 @@ async function sendAll(kind, tab) {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     const add = o => chrome.contextMenus.create({ documentUrlPatterns: ['http://*/*', 'https://*/*'], ...o });
-    const here = ['link', 'video', 'audio', 'image'], video = ['*://*.youtube.com/*', '*://youtu.be/*', '*://*.tiktok.com/*'];
+    const here = ['link', 'video', 'audio', 'image'], video = ['*://*.youtube.com/*', '*://youtu.be/*', '*://*.tiktok.com/*',
+      '*://*.facebook.com/*', '*://fb.watch/*', '*://*.instagram.com/*'];
     add({ id: 'dax-link', title: '⬇ Tenê vê daxe', contexts: here });
     add({ id: 'dax-page', title: '⬇ Vê vîdeoyê an lîsteyê daxe', contexts: ['page', 'frame', 'selection'], documentUrlPatterns: video });
     add({ id: 'sep1', type: 'separator', contexts: here });

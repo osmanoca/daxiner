@@ -77,7 +77,7 @@ def ext_dirs(kind="peveka-chrome"):
 def ext_copy(kind):
     """Pêvekê datîne peldanka bikarhêner. Ya Firefoxê: heman pel in, tenê manifest.json cuda ye."""
     src, dst = ext_dirs(kind)
-    shutil.copytree(ext_dirs()[0], dst, dirs_exist_ok=True)
+    shutil.copytree(ext_dirs()[0], dst, dirs_exist_ok=True, copy_function=shutil.copyfile)
     if kind != "peveka-chrome":
         for n in ("manifest.json", XPI):
             if os.path.isfile(os.path.join(src, n)):
@@ -167,12 +167,15 @@ class App(tk.Tk):
         top.pack(fill="x")
         tk.Label(top, text=f"⬇ {APP}", bg=INK, fg="white", font=("Segoe UI Semibold", 12)).pack(side="left")
         tk.Label(top, text=VER, bg=INK, fg="#9fb3c2", font=("Segoe UI", 9)).pack(side="left", padx=(8, 0), pady=(3, 0))
-        for code, name in reversed(ziman.LANGS):
-            on = code == ziman.lang
-            tk.Button(top, text=name, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI Semibold" if on else "Segoe UI", 9),
-                      bg=(ACC if on else INK), fg=("white" if on else "#c9d6df"), activebackground="#2b4152", activeforeground="white",
-                      command=lambda c=code: self.set_lang(c)).pack(side="right", padx=(3, 0))
-        tk.Label(top, text="🌐", bg=INK, fg="#c9d6df").pack(side="right", padx=(0, 4))
+        mb = tk.Menubutton(top, text=f"🌐  {dict(ziman.LANGS)[ziman.lang]}  ▾", relief="flat", bd=0, padx=12, pady=4, cursor="hand2", font=("Segoe UI Semibold", 9),
+                           bg=ACC, fg="white", activebackground="#2b4152", activeforeground="white")
+        self.lang_menu = tk.Menu(mb, tearoff=0, font=("Segoe UI", 10), bg="white", fg=INK, activebackground=ACC, activeforeground="white", selectcolor=ACC)
+        self.v_lang = tk.StringVar(value=ziman.lang)
+        for code, name in ziman.LANGS:             # set_lang pace ji nû ve ava dike: bila pêşî menu bê girtin
+            self.lang_menu.add_radiobutton(label=name, value=code, variable=self.v_lang, command=lambda c=code: self.after(10, self.set_lang, c))
+        mb.config(menu=self.lang_menu)
+        mb.pack(side="right")
+        self.b_lang = mb
         for txt, cmd in ((L("ℹ  Derbar"), lambda: AboutDialog(self)), (L("🧩  Pêveka gerokê"), self.install_ext), (L("⚙  Mîheng"), self.settings)):
             tk.Button(top, text=txt, relief="flat", bd=0, padx=10, pady=3, cursor="hand2", font=("Segoe UI", 9),
                       bg="#2b4152", fg="white", activebackground=ACC, activeforeground="white",
@@ -766,8 +769,8 @@ class AddDialog(Dialog):
 
 
 def open_video(app, url):
-    """Ji bo YouTubeyê pêşî dipirse: deng an vîdeo? Ji bo yên din rasterast pencereya vîdeoyan vedike."""
-    (AskDialog if video.is_youtube(url) else VideoDialog)(app, url)
+    """Pêşî dipirse: deng an vîdeo? Paşê pencereya vîdeoyan vedibe."""
+    AskDialog(app, url)
 
 
 class AskDialog(Dialog):
