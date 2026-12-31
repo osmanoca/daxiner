@@ -37,14 +37,21 @@ jobs:
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           $env:DAXINER_VER = "1.2.${{ github.run_number }}"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" daxiner.iss
+      - name: Zip (sazker, rêber û pêvekên her sê gerokan)
+        shell: bash
+        run: |
+          mkdir -p pak/Pevek pak/Portable
+          cp dist/Daxiner-Setup.exe zip/REBER.html pak/
+          cp dist/Daxiner.exe pak/Portable/
+          cp -r peveka-chrome pak/Pevek/Chrome-Edge
+          cp -r ff pak/Pevek/Firefox
+          cp Daxiner-Firefox.zip pak/Pevek/Firefox-ji-bo-Mozilla.zip
+          if [ -f peveka-firefox/daxiner.xpi ]; then cp peveka-firefox/daxiner.xpi pak/Pevek/Firefox-daxiner.xpi; fi
+          find pak -type f
       - uses: actions/upload-artifact@v4
         with:
           name: Daxiner-exe
-          path: |
-            dist/Daxiner-Setup.exe
-            dist/Daxiner.exe
-            Daxiner-Chrome.zip
-            Daxiner-Firefox.zip
+          path: pak/
       - name: Weşan (Releases)
         if: github.ref == 'refs/heads/main'   # ji şaxên din tenê exe ava dibe, nayê weşandin
         uses: softprops/action-gh-release@v2

@@ -79,12 +79,15 @@ def ext_copy(kind):
     src, dst = ext_dirs(kind)
     shutil.copytree(ext_dirs()[0], dst, dirs_exist_ok=True)
     if kind != "peveka-chrome":
-        shutil.copyfile(os.path.join(src, "manifest.json"), os.path.join(dst, "manifest.json"))
+        for n in ("manifest.json", XPI):
+            if os.path.isfile(os.path.join(src, n)):
+                shutil.copyfile(os.path.join(src, n), os.path.join(dst, n))
     return dst
 
 
 BROWSERS = {"Chrome": r"Google\Chrome\Application\chrome.exe", "Edge": r"Microsoft\Edge\Application\msedge.exe",
             "Firefox": r"Mozilla Firefox\firefox.exe"}
+XPI = "daxiner.xpi"      # pelê ku Mozilla îmze kiriye: dema ku di peveka-firefox/ de be, Firefox wê bi yek erêkirinê û mayînde saz dike
 FF_PAGE = "about:debugging#/runtime/this-firefox"
 
 
@@ -229,13 +232,14 @@ class App(tk.Tk):
             messagebox.showerror(APP, f"{L('Nehat tomarkirin:')} {e}")
             return
         if which == "Firefox":                   # Firefox pelê dixwaze, ne peldankê
-            dst = os.path.join(dst, "manifest.json")
+            xpi = os.path.join(dst, XPI)
+            dst = xpi if os.path.isfile(xpi) else os.path.join(dst, "manifest.json")
         self.clipboard_clear()
         self.clipboard_append(dst)
         self.last_clip = dst
         if exe:
             try:      # Chrome û Edge rûpela pêvekan ji derve qebûl nakin: rêber rê nîşan dide
-                subprocess.Popen([exe, FF_PAGE] if which == "Firefox" else [exe])
+                subprocess.Popen([exe, dst if dst.endswith(".xpi") else FF_PAGE] if which == "Firefox" else [exe])
             except Exception:
                 exe = None
         if self.guide and self.guide.winfo_exists():
@@ -619,6 +623,7 @@ class ExtGuide(tk.Toplevel):
         if not found:
             lbl(self, L("{b} nehat dîtin: bi xwe veke.", b=which), fg=RED).pack(fill="x", pady=(0, 6))
         paste = L("Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.")
+        signed = path.endswith(".xpi")
         steps = {
             "Chrome": (L("Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
                        L("Li jor rastê «Geliştirici modu» (Developer mode) vebike."),
@@ -626,7 +631,9 @@ class ExtGuide(tk.Toplevel):
             "Edge": (L("Di Edge de li jor rastê li ⋯ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
                      L("Li aliyê çepê «Geliştirici modu» (Developer mode) vebike."),
                      L("Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne."), paste),
-            "Firefox": (L("Rûpela «This Firefox» vedibe. Eger venebe, di Firefoxê de li cihê navnîşanê binivîse: about:debugging"),
+            "Firefox": (L("Firefox dipirse: li «Add» (Ekle) bitikîne."),
+                        L("Eger pirs neyê: di Firefoxê de Ctrl+O bike, paşê Ctrl+V û Enter bike.")) if signed else
+                       (L("Rûpela «This Firefox» vedibe. Eger venebe, di Firefoxê de li cihê navnîşanê binivîse: about:debugging"),
                         L("Bişkoka «Load Temporary Add-on…» (Geçici eklenti yükle…) bitikîne."),
                         L("Di paceya ku vedibe de Ctrl+V bike û Enter bike.")),
         }[which]
@@ -635,7 +642,7 @@ class ExtGuide(tk.Toplevel):
             f.pack(fill="x", pady=3)
             tk.Label(f, text=str(n), bg=ACC, fg="white", width=2, font=("Segoe UI Semibold", 10)).pack(side="left", anchor="n", padx=(0, 10))
             lbl(f, t, wraplength=330, font=("Segoe UI", 10)).pack(side="left", fill="x")
-        if which == "Firefox":
+        if which == "Firefox" and not signed:
             lbl(self, L("Ev ji bo ceribandinê ye: gava Firefox bê girtin, pêvek diçe û divê tu wê dîsa bar bikî."), fg=RED, wraplength=370, font=("Segoe UI", 9)).pack(fill="x", pady=(6, 0))
         lbl(self, L("Rêya pelê hatiye kopîkirin:") if which == "Firefox" else L("Rêya peldankê hatiye kopîkirin:"), fg=MUTED, font=("Segoe UI", 9)).pack(fill="x", pady=(8, 2))
         e = ttk.Entry(self)

@@ -1,4 +1,4 @@
-﻿; Daxîner — sazkerê Windowsê (Inno Setup 6). Bername û pêveka Chrome bi hev re saz dike.
+﻿; Daxîner — sazkerê Windowsê (Inno Setup 6). Bername û pêveka Chrome, Edge û Firefoxê bi hev re saz dike.
 #define AppVer GetEnv("DAXINER_VER")
 #if AppVer == ""
   #define AppVer "1.2"
@@ -32,8 +32,8 @@ tr.Desk=Masaüstüne simge koy / Sermasê îkon deyne
 en.Desk=Desktop icon / Sermasê îkon deyne
 tr.Auto=Windows ile başlat / Bi Windowsê re dest pê bike
 en.Auto=Start with Windows / Bi Windowsê re dest pê bike
-tr.Ext=Chrome eklentisini kur / Pêveka Chrome saz bike
-en.Ext=Install the Chrome extension / Pêveka Chrome saz bike
+tr.Ext=Tarayıcı eklentisini kur (Chrome, Edge, Firefox) / Pêveka gerokê saz bike
+en.Ext=Install the browser extension (Chrome, Edge, Firefox) / Pêveka gerokê saz bike
 tr.Open=Daxînera Mamoste'yi aç / Daxînera Mamoste veke
 en.Open=Open Daxînera Mamoste / Daxînera Mamoste veke
 
@@ -50,12 +50,13 @@ Source: "peveka-firefox\*"; DestDir: "{app}\peveka-firefox"; Flags: ignoreversio
 ; kurteriyên bi navê kevn (heta 1.2.7 "Daxîner")
 Type: files; Name: "{userprograms}\Daxîner\Daxîner.lnk"
 Type: files; Name: "{userprograms}\Daxîner\Daxîner — Chrome.lnk"
+Type: files; Name: "{userprograms}\Daxînera Mamoste\Daxînera Mamoste — Chrome.lnk"
 Type: dirifempty; Name: "{userprograms}\Daxîner"
 Type: files; Name: "{userdesktop}\Daxîner.lnk"
 
 [Icons]
 Name: "{group}\Daxînera Mamoste"; Filename: "{app}\Daxiner.exe"
-Name: "{group}\Daxînera Mamoste — Chrome"; Filename: "{app}\Daxiner.exe"; Parameters: "--peveka"
+Name: "{group}\Daxînera Mamoste — Pêveka gerokê"; Filename: "{app}\Daxiner.exe"; Parameters: "--peveka"
 Name: "{userdesktop}\Daxînera Mamoste"; Filename: "{app}\Daxiner.exe"; Tasks: desktop
 
 [Registry]
