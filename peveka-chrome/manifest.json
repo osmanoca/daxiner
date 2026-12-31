@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Daxînera Mamoste",
-  "version": "1.4",
+  "version": "1.5",
   "description": "Daxistinên gerokê dişîne bernameya Daxînera Mamoste: bi çend parçeyan, bilez, bi rawestandin û domandin.",
   "permissions": ["downloads", "cookies", "contextMenus", "scripting"],
   "host_permissions": ["<all_urls>"],

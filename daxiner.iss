@@ -44,6 +44,7 @@ Name: "auto"; Description: "{cm:Auto}"
 [Files]
 Source: "dist\Daxiner.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "peveka-chrome\*"; DestDir: "{app}\peveka-chrome"; Flags: ignoreversion recursesubdirs
+Source: "peveka-firefox\*"; DestDir: "{app}\peveka-firefox"; Flags: ignoreversion recursesubdirs
 
 [InstallDelete]
 ; kurteriyên bi navê kevn (heta 1.2.7 "Daxîner")

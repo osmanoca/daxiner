@@ -23,6 +23,8 @@ Di Daxînera Mamoste de li jor **🧩 Pêveka gerokê** bitikîne (an jî di daw
 
 Ev pêvek di **Microsoft Edge** de jî dixebite: di rêber de **Edge** hilbijêre.
 
+Di **Firefoxê** de pêvek niha tenê ji bo ceribandinê bar dibe (di rêber de **Firefox** hilbijêre) û gava Firefox bê girtin diçe. Ji bo sazkirina mayînde divê Mozilla wê îmze bike (`Daxiner-Firefox.zip`).
+
 ## .exe
 Ev depo bi GitHub Actions `Daxiner.exe` çêdike: **Actions → Daxiner.exe ava bike**, an jî beşa **Releases**.
 

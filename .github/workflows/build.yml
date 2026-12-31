@@ -23,9 +23,14 @@ jobs:
         shell: bash
         run: sed -i 's/^VER = .*/VER = "1.2.${{ github.run_number }}"/' guherto.py && cat guherto.py
       - name: Ava bike
-        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "peveka-chrome;peveka-chrome" daxiner.py
+        run: pyinstaller --onefile --windowed --name Daxiner --icon Daxiner.ico --add-data "Daxiner.ico;." --add-data "peveka-chrome;peveka-chrome" --add-data "peveka-firefox;peveka-firefox" daxiner.py
       - name: Pêveka Chrome
         run: Compress-Archive -Path peveka-chrome\* -DestinationPath Daxiner-Chrome.zip
+      - name: Pêveka Firefoxê (ji bo îmzeya Mozillayê)
+        shell: bash
+        run: |
+          mkdir ff && cp peveka-chrome/* ff/ && cp peveka-firefox/manifest.json ff/
+          cd ff && 7z a -tzip ../Daxiner-Firefox.zip ./* > /dev/null
       - name: Sazker (Setup)
         shell: pwsh
         run: |
@@ -39,6 +44,7 @@ jobs:
             dist/Daxiner-Setup.exe
             dist/Daxiner.exe
             Daxiner-Chrome.zip
+            Daxiner-Firefox.zip
       - name: Weşan (Releases)
         if: github.ref == 'refs/heads/main'   # ji şaxên din tenê exe ava dibe, nayê weşandin
         uses: softprops/action-gh-release@v2

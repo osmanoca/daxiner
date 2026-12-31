@@ -25,7 +25,6 @@ APP = "Daxînera Mamoste"
 # beşa "Derbar": yên vala nayên nîşandan
 MAKER, SITE, EMAIL = "Ahmet Acar", "", ""
 SOURCE = "https://github.com/osmanoca/daxiner"
-EXT_URL = "https://github.com/osmanoca/daxiner/releases/latest/download/Daxiner-Chrome.zip"
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#f4f6f8", "#ffffff", "#1d2a33", "#66737c", "#1f6feb", "#2e7d32", "#c62828", "#dde3e8"
 # lînkên ku ji clipboardê tên girtin (heman lîste di peveka-chrome/background.js de: TYPES). Yên ku pirî caran rûpel in (html, xml, json…) ne tê de ne.
 EXTS = set("""zip rar 7z tar gz tgz bz2 xz zst iso cab exe msi msix apk xapk dmg pkg deb rpm appimage jar bin img torrent
@@ -65,17 +64,28 @@ def looks_like_download(t):
     return path.rsplit("/", 1)[-1].rpartition(".")[2] in EXTS
 
 
-def ext_dirs():
-    """(çavkaniya pêveka Chrome, peldanka ku Chrome jê dixwîne)."""
+def ext_dirs(kind="peveka-chrome"):
+    """(çavkaniya pêvekê, peldanka ku gerok jê dixwîne)."""
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    src = os.path.join(base, "peveka-chrome")
-    near = os.path.join(os.path.dirname(sys.executable), "peveka-chrome")   # bi sazkerê hatiye danîn
+    src = os.path.join(base, kind)
+    near = os.path.join(os.path.dirname(sys.executable), kind)   # bi sazkerê hatiye danîn
     if getattr(sys, "frozen", False) and os.path.isfile(os.path.join(near, "manifest.json")):
         src = near
-    return src, os.path.join(appdata(), "peveka-chrome")
+    return src, os.path.join(appdata(), kind)
 
 
-BROWSERS = {"Chrome": r"Google\Chrome\Application\chrome.exe", "Edge": r"Microsoft\Edge\Application\msedge.exe"}
+def ext_copy(kind):
+    """Pêvekê datîne peldanka bikarhêner. Ya Firefoxê: heman pel in, tenê manifest.json cuda ye."""
+    src, dst = ext_dirs(kind)
+    shutil.copytree(ext_dirs()[0], dst, dirs_exist_ok=True)
+    if kind != "peveka-chrome":
+        shutil.copyfile(os.path.join(src, "manifest.json"), os.path.join(dst, "manifest.json"))
+    return dst
+
+
+BROWSERS = {"Chrome": r"Google\Chrome\Application\chrome.exe", "Edge": r"Microsoft\Edge\Application\msedge.exe",
+            "Firefox": r"Mozilla Firefox\firefox.exe"}
+FF_PAGE = "about:debugging#/runtime/this-firefox"
 
 
 def browser_exe(b):
@@ -87,16 +97,17 @@ def browser_exe(b):
 
 
 def ext_refresh():
-    """Eger pêvek berê hatibe sazkirin û guhertoya wê kevn be, pelan nû dike. Chrome gava dîsa vebe wan dixwîne."""
+    """Eger pêvek berê hatibe sazkirin û guhertoya wê kevn be, pelan nû dike. Gerok gava dîsa vebe wan dixwîne."""
     def ver(p):
         with open(os.path.join(p, "manifest.json"), encoding="utf-8") as f:
             return json.load(f)["version"]
-    try:
-        src, dst = ext_dirs()
-        if os.path.isfile(os.path.join(dst, "manifest.json")) and ver(src) != ver(dst):
-            shutil.copytree(src, dst, dirs_exist_ok=True)
-    except Exception:
-        pass
+    for kind in ("peveka-chrome", "peveka-firefox"):
+        try:
+            src, dst = ext_dirs(kind)
+            if os.path.isfile(os.path.join(dst, "manifest.json")) and ver(src) != ver(dst):
+                ext_copy(kind)
+        except Exception:
+            pass
 
 
 class App(tk.Tk):
@@ -208,31 +219,23 @@ class App(tk.Tk):
         self.bind("<Control-v>", lambda e: self.add_dialog(self._clip()) if self.focus_get() in (self, self.tree) else None)
 
     def install_ext(self, which=None):
-        """Pêveka Chrome û Edge: peldankê kopî dike %APPDATA%\\Daxiner\\peveka-chrome, rêyê dixe clipboardê, Chrome vedike û rêberê nîşan dide."""
-        src, dst = ext_dirs()
+        """Pêveka gerokê: dikeve %APPDATA%\\Daxiner, rêya wê dikeve clipboardê, gerok vedibe û rêber tê nîşandan."""
+        found = {b: browser_exe(b) for b in BROWSERS}
+        which = which or next((b for b in BROWSERS if found[b]), "Chrome")
+        exe = found[which]
         try:
-            if os.path.isdir(dst):
-                shutil.rmtree(dst, ignore_errors=True)
-            if os.path.isfile(os.path.join(src, "manifest.json")):
-                shutil.copytree(src, dst)
-            else:                                  # di exe de tune ye: ji GitHubê daxe
-                import io
-                import urllib.request
-                import zipfile
-                data = urllib.request.urlopen(EXT_URL, timeout=30).read()
-                zipfile.ZipFile(io.BytesIO(data)).extractall(dst)
+            dst = ext_copy("peveka-firefox" if which == "Firefox" else "peveka-chrome")
         except Exception as e:
             messagebox.showerror(APP, f"{L('Nehat tomarkirin:')} {e}")
             return
+        if which == "Firefox":                   # Firefox pelê dixwaze, ne peldankê
+            dst = os.path.join(dst, "manifest.json")
         self.clipboard_clear()
         self.clipboard_append(dst)
         self.last_clip = dst
-        found = {b: browser_exe(b) for b in BROWSERS}
-        which = which or ("Edge" if found["Edge"] and not found["Chrome"] else "Chrome")
-        exe = found[which]
         if exe:
-            try:
-                subprocess.Popen([exe])      # gerok rûpela pêvekan ji derve qebûl nake: rêber rê nîşan dide
+            try:      # Chrome û Edge rûpela pêvekan ji derve qebûl nakin: rêber rê nîşan dide
+                subprocess.Popen([exe, FF_PAGE] if which == "Firefox" else [exe])
             except Exception:
                 exe = None
         if self.guide and self.guide.winfo_exists():
@@ -594,7 +597,7 @@ def work_area(w):
 
 
 class ExtGuide(tk.Toplevel):
-    """Rêberê sazkirina pêveka Chrome an Edge: li koşeya jêr a rastê, li ser hemû paceyan, heta ku bikarhêner bigire.
+    """Rêberê sazkirina pêvekê di Chrome, Edge an Firefoxê de: li koşeya jêr a rastê, li ser hemû paceyan, heta ku bikarhêner bigire.
 
     Ne "transient" e û "grab" nake: divê bikarhêner bikaribe di gerokê de bixebite û rêber li ber çavan bimîne.
     """
@@ -615,17 +618,26 @@ class ExtGuide(tk.Toplevel):
             ttk.Button(t, text=b, style="Acc.TButton" if b == which else "Tool.TButton", command=lambda b=b: b == self.which or app.install_ext(b)).pack(side="left", padx=(0, 8))
         if not found:
             lbl(self, L("{b} nehat dîtin: bi xwe veke.", b=which), fg=RED).pack(fill="x", pady=(0, 6))
-        edge = which == "Edge"
-        for n, t in enumerate((L("Di Edge de li jor rastê li ⋯ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions).") if edge else
-                               L("Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
-                               L("Li aliyê çepê «Geliştirici modu» (Developer mode) vebike.") if edge else L("Li jor rastê «Geliştirici modu» (Developer mode) vebike."),
-                               L("Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne.") if edge else L("Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne."),
-                               L("Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.")), 1):
+        paste = L("Di paceya ku vedibe de Ctrl+V bike, Enter bike û «Klasör Seç» (Select Folder) bitikîne.")
+        steps = {
+            "Chrome": (L("Di Chrome de li jor rastê li ⋮ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
+                       L("Li jor rastê «Geliştirici modu» (Developer mode) vebike."),
+                       L("Li jor çepê «Paketlenmemiş öğe yükle» (Load unpacked) bitikîne."), paste),
+            "Edge": (L("Di Edge de li jor rastê li ⋯ bitikîne, paşê «Uzantılar» → «Uzantıları yönet» (Extensions → Manage extensions)."),
+                     L("Li aliyê çepê «Geliştirici modu» (Developer mode) vebike."),
+                     L("Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne."), paste),
+            "Firefox": (L("Rûpela «This Firefox» vedibe. Eger venebe, di Firefoxê de li cihê navnîşanê binivîse: about:debugging"),
+                        L("Bişkoka «Load Temporary Add-on…» (Geçici eklenti yükle…) bitikîne."),
+                        L("Di paceya ku vedibe de Ctrl+V bike û Enter bike.")),
+        }[which]
+        for n, t in enumerate(steps, 1):
             f = tk.Frame(self, bg=CARD)
             f.pack(fill="x", pady=3)
             tk.Label(f, text=str(n), bg=ACC, fg="white", width=2, font=("Segoe UI Semibold", 10)).pack(side="left", anchor="n", padx=(0, 10))
             lbl(f, t, wraplength=330, font=("Segoe UI", 10)).pack(side="left", fill="x")
-        lbl(self, L("Rêya peldankê hatiye kopîkirin:"), fg=MUTED, font=("Segoe UI", 9)).pack(fill="x", pady=(8, 2))
+        if which == "Firefox":
+            lbl(self, L("Ev ji bo ceribandinê ye: gava Firefox bê girtin, pêvek diçe û divê tu wê dîsa bar bikî."), fg=RED, wraplength=370, font=("Segoe UI", 9)).pack(fill="x", pady=(6, 0))
+        lbl(self, L("Rêya pelê hatiye kopîkirin:") if which == "Firefox" else L("Rêya peldankê hatiye kopîkirin:"), fg=MUTED, font=("Segoe UI", 9)).pack(fill="x", pady=(8, 2))
         e = ttk.Entry(self)
         e.insert(0, path)
         e.config(state="readonly")

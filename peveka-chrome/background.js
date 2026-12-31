@@ -29,16 +29,15 @@ chrome.downloads.onCreated.addListener(async item => {
   const url = item.finalUrl || item.url || '';
   if (!/^https?:\/\//i.test(url) || item.byExtensionId === chrome.runtime.id) return;
   if (item.state !== 'in_progress') return;
-  if (!(await alive())) { flag('!', '#c62828', 'Daxînera Mamoste ne vekirî ye: Chrome bi xwe dadixe.'); return; }
+  if (!(await alive())) { flag('!', '#c62828', 'Daxînera Mamoste ne vekirî ye: gerok bi xwe dadixe.'); return; }
   try {
     await chrome.downloads.cancel(item.id);
+  } catch (e) { return; }                              // Firefox: pelê biçûk jixwe qediyaye, bila bimîne
+  try {
     await chrome.downloads.erase({ id: item.id });
-    const ok = await send(url, base(item.filename), item.referrer, item.totalBytes);
-    if (ok) flag('✓', '#2e7d32', 'Hate şandin Daxînera Mamoste', 3000);
-    else chrome.downloads.download({ url });           // nehat şandin: dîsa bi Chrome
-  } catch (e) {
-    chrome.downloads.download({ url });
-  }
+    if (await send(url, base(item.filename), item.referrer, item.totalBytes)) { flag('✓', '#2e7d32', 'Hate şandin Daxînera Mamoste', 3000); return; }
+  } catch (e) { /* li jêr */ }
+  chrome.downloads.download({ url });                  // nehat şandin: dîsa bi gerokê
 });
 
 function flag(text, color, title, clearMs = 10000) {
@@ -101,7 +100,8 @@ function collect(kind, types) {
     const x = new URL(u), n = last(x.pathname);
     if (dl && ext(dl)) return [ext(dl), dl];
     if (ext(n) && !/^[^.]+:/.test(n)) return [ext(n), ''];                      // "File:x.jpg" (Wikipedia) rûpel e
-    for (const v of x.searchParams.values()) { const q = last(v); if (!/\s/.test(q) && ext(q) && !ext(n)) return [ext(q), q]; }
+    const vals = []; x.searchParams.forEach(v => vals.push(v));                    // Firefox: values() di rûpelê de nayê gerandin
+    for (const v of vals) { const q = last(v); if (!/\s/.test(q) && ext(q) && !ext(n)) return [ext(q), q]; }
     return [dl === null ? 'page' : 'other', dl || ''];
   };
   const put = (u, g, name, file, w, h) => {
@@ -148,6 +148,7 @@ async function sendAll(kind, tab) {
   if (!(await alive())) { flag('!', '#c62828', 'Pêşî Daxînera Mamoste veke.'); return 'closed'; }
   try {
     const res = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: collect, args: [kind, TYPES] });
+    if (!res.some(r => r.result)) throw new Error('collect');
     const seen = new Set(), items = [];
     for (const r of res) for (const x of r.result || []) if (!seen.has(x.url)) { seen.add(x.url); items.push(x); }
     if (!items.length) { flag('0', '#66737c', 'Di vê rûpelê de tiştekî wisa tune ye.'); return 'empty'; }
