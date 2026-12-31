@@ -712,7 +712,8 @@ class VideoDialog(Dialog):
     def __init__(self, app, url, mode=None):
         super().__init__(app, L("Vîdeo daxe"))
         self.videos, self.on, self.q, self.stop = [], set(), queue.Queue(), threading.Event()
-        self.have = {d.url for d in app.items}
+        # jixwe di lîsteyê de: vîdeo û MP3 ji hev cuda ne, yek rê li ya din nagire
+        self.have = {d.url for d in app.items if not mode or (getattr(d, "quality", 0) < 0) == (mode == "audio")}
         self.label(url if len(url) < 95 else url[:92] + "…", fg=MUTED).grid(row=0, column=0, columnspan=3, sticky="w")
         self.t_lbl = self.label(L("Lîste tê girtin…"), font=("Segoe UI Semibold", 11))
         self.t_lbl.grid(row=1, column=0, columnspan=3, sticky="w", pady=(2, 6))
