@@ -290,6 +290,9 @@ class App(tk.Tk):
         self.tree.bind("<<TreeviewSelect>>", lambda e: self._detail())
         self.tree.bind("<Delete>", lambda e: self.delete_sel())
         self.tree.bind("<Button-3>", self._menu)
+        self.tree.bind("<ButtonPress-1>", self._drag_start)
+        self.tree.bind("<B1-Motion>", self._drag)
+        self.tree.bind("<ButtonRelease-1>", lambda e: setattr(self, "drag", None))
         for k in ("<Control-a>", "<Control-A>"):
             self.tree.bind(k, lambda e: self.select_all())
 
@@ -804,6 +807,41 @@ class App(tk.Tk):
         else:
             open_path(self.cfg["folder"])
 
+    # hilbijartina bi kişandina mişkê, wek Windows Explorer
+    def _row_at(self, y):
+        """Hejmara rêza li bilindahiya y; li derveyî rêzan ya herî nêzîk."""
+        rows = self.tree.get_children()
+        row = self.tree.identify_row(y)
+        if row:
+            return rows.index(row)
+        seen = [i for i, x in enumerate(rows) if self.tree.bbox(x)]
+        return None if not seen else seen[0] if y < self.tree.bbox(rows[seen[0]])[1] else seen[-1]
+
+    def _drag_start(self, e):
+        self.drag = None
+        if self.tree.identify_region(e.x, e.y) in ("heading", "separator") or not self.tree.get_children():
+            return
+        keep = set(self.tree.selection()) if e.state & 4 else set()          # Ctrl: yên berê jî dimînin
+        if not self.tree.identify_row(e.y) and not e.state & 5:              # tikandina cihê vala: hilbijartin radibe
+            self.tree.selection_set([])
+        self.drag = (self._row_at(e.y), e.y, keep)
+
+    def _drag(self, e):
+        if not getattr(self, "drag", None) or self.drag[0] is None or abs(e.y - self.drag[1]) < 5:
+            return
+        rows = self.tree.get_children()
+        if e.y < 24:
+            self.tree.yview_scroll(-1, "units")
+        elif e.y > self.tree.winfo_height() - 4:
+            self.tree.yview_scroll(1, "units")
+        a, b = self.drag[0], self._row_at(e.y)
+        if b is None or a >= len(rows):
+            return
+        new = set(rows[min(a, b):max(a, b) + 1]) | {x for x in self.drag[2] if self.tree.exists(x)}
+        if new != set(self.tree.selection()):
+            self.tree.selection_set([x for x in rows if x in new])
+        return "break"
+
     def select_all(self):
         self.tree.selection_set(self.tree.get_children())
         self.tree.focus_set()
@@ -1152,6 +1190,7 @@ class VideoDialog(Dialog):
         sb.pack(side="left", fill="y")
         self.tree.tag_configure("have", foreground=MUTED)
         self.tree.bind("<Button-1>", self._click)
+        self.tree.bind("<B1-Motion>", self._drag)
         self.tree.bind("<space>", lambda e: self._toggle(self.tree.focus()))
         r = tk.Frame(self, bg=CARD)
         r.grid(row=3, column=0, columnspan=3, sticky="we", pady=8)
@@ -1251,8 +1290,23 @@ class VideoDialog(Dialog):
         self.b_ok.config(state="normal" if self.on else "disabled")
 
     def _click(self, e):
+        self.mark = None
         if self.tree.identify_column(e.x) == "#1" and self.tree.identify_region(e.x, e.y) == "cell":
-            self._toggle(self.tree.identify_row(e.y))
+            row = self.tree.identify_row(e.y)
+            self._toggle(row)
+            self.mark, self.last = int(row) in self.on, row
+
+    def _drag(self, e):
+        """Mişk bi ser ☐ yan de: rêzên di navberê de jî heman nîşanê digirin."""
+        row = self.tree.identify_row(e.y)
+        if getattr(self, "mark", None) is None or not row or row == self.last:
+            return
+        rows = self.tree.get_children()
+        a, b = rows.index(self.last), rows.index(row)
+        for x in rows[min(a, b):max(a, b) + 1]:
+            if (int(x) in self.on) != self.mark:
+                self._toggle(x)
+        self.last = row
 
     def _toggle(self, row):
         if row:
@@ -1313,6 +1367,7 @@ class ListDialog(Dialog):
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
         self.tree.bind("<Button-1>", self._click)
+        self.tree.bind("<B1-Motion>", self._drag)
         self.tree.bind("<space>", lambda e: self._toggle(self.tree.focus()))
         self.label(L("Peldank")).grid(row=3, column=0, columnspan=3, sticky="w", pady=(8, 0))
         self.e_dir = ttk.Entry(self, width=80)
@@ -1331,7 +1386,7 @@ class ListDialog(Dialog):
         self.center()
 
     pick = AddDialog.pick
-    _click = VideoDialog._click
+    _click, _drag = VideoDialog._click, VideoDialog._drag
 
     def file_name(self, x):
         n = motor.safe_name(x["file"]) if x["file"] else urllib_name(x["url"])

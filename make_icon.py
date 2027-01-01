@@ -1,5 +1,5 @@
 """Nîgarên Daxînera Mamoste çêdike: Daxiner.ico, îkonên pêvekê û wêneyên sazkerê.
-Roja zer bi 21 tîrêjan, xeleka sor û spî, nava kesk û tîra spî ya ber bi jêr."""
+Roja zer bi 21 tîrêjan, xeleka sor û tîra kesk a ber bi jêr."""
 import math
 
 from PIL import Image, ImageDraw
@@ -17,25 +17,27 @@ def rays(d, cx, cy, r0, r1, n, fill):
 
 
 def sun(px):
-    """Îkon bi mezinahiya px. Yên biçûk: tîrêj kêmtir û stûrtir, da ku xuya bin."""
+    """Îkona zer bi mezinahiya px. Yên biçûk bê tîrêj in: xeleka zer hemû cih digire, da ku li kêleka saetê xuya be."""
     S = 1024
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     c, small = S / 2, px <= 24
-    disc = 0.41 if small else 0.375
-    rays(d, c, c, S * (disc - 0.03), S * 0.5, 12 if small else 21, YELLOW)
 
     def ring(r, col):
         d.ellipse((c - S * r, c - S * r, c + S * r, c + S * r), fill=col)
-    ring(disc, RED)
-    if not small:
-        ring(disc - 0.035, WHITE)
-    ring(disc - (0.05 if small else 0.06), GREEN)
-    k = 1.12 if small else 1.0
+    if small:
+        ring(0.5, GREEN)                       # xeta kesk: li ser taskbara spî jî xuya dike
+        ring(0.445, YELLOW)
+        k = 1.5
+    else:
+        rays(d, c, c, S * 0.36, S * 0.5, 21, YELLOW)
+        ring(0.395, RED)
+        ring(0.365, YELLOW)
+        k = 1.18
     w = lambda x: c + (x - 0.5) * S * k
-    d.rectangle((w(0.44), w(0.29), w(0.56), w(0.50)), fill=WHITE)
-    d.polygon([(w(0.33), w(0.47)), (w(0.67), w(0.47)), (w(0.5), w(0.63))], fill=WHITE)
-    d.rounded_rectangle((w(0.36), w(0.66), w(0.64), w(0.71)), radius=18, fill=WHITE)
+    d.rectangle((w(0.435), w(0.29), w(0.565), w(0.50)), fill=GREEN)
+    d.polygon([(w(0.32), w(0.46)), (w(0.68), w(0.46)), (w(0.5), w(0.63))], fill=GREEN)
+    d.rounded_rectangle((w(0.35), w(0.665), w(0.65), w(0.725)), radius=18, fill=GREEN)
     return im.resize((px, px), Image.LANCZOS)
 
 
