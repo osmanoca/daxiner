@@ -5,9 +5,11 @@
 - Eger server Range qebûl neke, bi yek parçeyê tê daxistin.
 Tenê pirtûkxaneya standard a Python tê bikaranîn.
 """
+import base64
 import json
 import os
 import re
+import sys
 import threading
 import time
 import urllib.error
@@ -23,10 +25,103 @@ RETRIES = 8
 LI_BENDE, TE_DAXISTIN, RAWESTIYAYI, QEDIYA, XELETI = "Li bendê", "Tê daxistin", "Rawestiyayî", "Qediya", "Xeletî"
 
 
+class Limit:
+    """Sînorê lezê ji bo hemû daxistinan bi hev re (bayt/ç; 0 = bêsînor)."""
+
+    def __init__(self):
+        self.rate, self.t, self.lock = 0, 0.0, threading.Lock()
+
+    def take(self, n, stop):
+        if not self.rate:
+            return
+        with self.lock:
+            self.t = max(self.t, time.time()) + n / self.rate
+            until = self.t
+        while self.rate and not stop.is_set():
+            left = until - time.time()
+            if left <= 0:
+                break
+            time.sleep(min(left, 0.2))
+
+    def set(self, rate):
+        with self.lock:
+            self.rate, self.t = max(0, int(rate)), 0.0
+
+
+LIMIT = Limit()
+PROXY = ""                       # vala: proxyya Windowsê
+
+
+class _Redirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        r = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if r and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
+            r.remove_header("Authorization")       # şîfre tenê ji malpera xwe re
+        return r
+
+
+def set_proxy(p):
+    global PROXY
+    p = (p or "").strip()
+    PROXY = p if not p or "://" in p else "http://" + p
+    h = [_Redirect()]
+    if PROXY:
+        h.append(urllib.request.ProxyHandler({"http": PROXY, "https": PROXY}))
+    urllib.request.install_opener(urllib.request.build_opener(*h))
+
+
+set_proxy("")
+
+
+def login(url, user, pw):
+    """Serenavê têketinê (Basic), bi malpera ku jê re hatiye dayîn ve girêdayî."""
+    return {"Authorization": "Basic " + base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii"), "_auth": urllib.parse.urlparse(url).netloc}
+
+
+def _dpapi(data, enc):
+    """Bi hesabê Windowsê yê bikarhêner şîfre dike / vedike."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Blob(ctypes.Structure):
+        _fields_ = [("n", w.DWORD), ("p", ctypes.c_void_p)]
+    buf, out = ctypes.create_string_buffer(data, len(data)), Blob()
+    src = Blob(len(data), ctypes.cast(buf, ctypes.c_void_p))
+    crypt, free = ctypes.WinDLL("crypt32"), ctypes.WinDLL("kernel32").LocalFree
+    free.argtypes = (ctypes.c_void_p,)
+    f = crypt.CryptProtectData if enc else crypt.CryptUnprotectData
+    if not f(ctypes.byref(src), None, None, None, None, 1, ctypes.byref(out)):
+        raise OSError("DPAPI")
+    try:
+        return ctypes.string_at(out.p, out.n)
+    finally:
+        free(out.p)
+
+
+def hide(extra):
+    """Cookie û şîfre li ser dîskê bi şîfrekirî tên tomarkirin."""
+    if not extra or not sys.platform.startswith("win"):
+        return extra
+    try:
+        return {"enc": base64.b64encode(_dpapi(json.dumps(extra).encode("utf-8"), True)).decode("ascii")}
+    except Exception:
+        return {k: v for k, v in extra.items() if k == "Referer"}
+
+
+def unhide(extra):
+    if extra and "enc" in extra:
+        try:
+            return json.loads(_dpapi(base64.b64decode(extra["enc"]), False).decode("utf-8"))
+        except Exception:
+            return {}
+    return extra
+
+
 def _req(url, headers=None, method="GET", extra=None):
     h = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "identity"}
     if extra:
-        h.update({k: v for k, v in extra.items() if v})
+        own = extra.get("_auth") == urllib.parse.urlparse(url).netloc
+        h.update({k: v for k, v in extra.items() if v and k != "_auth" and (k != "Authorization" or own)})
     if headers:
         h.update(headers)
     return urllib.request.Request(url, headers=h, method=method)
@@ -111,6 +206,7 @@ class Download:
         self.status, self.error = status, error
         self.added, self.done_at = added or time.time(), done_at
         self.extra = extra or {}          # Cookie / Referer ji gerokê
+        self._enc = (None, {})
         self.lock = threading.Lock()
         self.stop_ev = threading.Event()
         self.threads = []
@@ -123,7 +219,12 @@ class Download:
         with self.lock:
             return {"id": self.id, "url": self.url, "path": self.path, "size": self.size, "ranges": self.ranges,
                     "parts_n": self.parts_n, "parts": [dict(p) for p in self.parts], "status": self.status,
-                    "added": self.added, "done_at": self.done_at, "error": self.error, "extra": self.extra}
+                    "added": self.added, "done_at": self.done_at, "error": self.error, "extra": self._hidden()}
+
+    def _hidden(self):
+        if self._enc[0] != self.extra:               # lîste nîv saniyeyê carekê tê tomarkirin: her car şîfre neke
+            self._enc = (dict(self.extra), hide(self.extra))
+        return self._enc[1]
 
     @classmethod
     def from_dict(cls, d):
@@ -134,7 +235,7 @@ class Download:
         if st == TE_DAXISTIN:
             st = RAWESTIYAYI          # bername hatibû girtin
         return cls(d["url"], d["path"], d.get("size", -1), d.get("ranges", False), d.get("parts_n", 24), d.get("id"),
-                   d.get("parts") or [], st, d.get("added"), d.get("done_at"), d.get("error", ""), d.get("extra"))
+                   d.get("parts") or [], st, d.get("added"), d.get("done_at"), d.get("error", ""), unhide(d.get("extra")))
 
     # ---------------------------------------------------------------- agahî
     @property
@@ -312,7 +413,8 @@ class Download:
                         f.seek(pos)
                         while not self.stop_ev.is_set():
                             with self.lock:
-                                want = CHUNK if p["e"] < 0 else min(CHUNK, p["e"] - (p["s"] + p["d"]) + 1)
+                                size = 8192 if LIMIT.rate else CHUNK
+                                want = size if p["e"] < 0 else min(size, p["e"] - (p["s"] + p["d"]) + 1)
                             if want <= 0:
                                 break
                             b = r.read(want)
@@ -325,6 +427,7 @@ class Download:
                             with self.lock:
                                 p["d"] += len(b)
                             tries = 0
+                            LIMIT.take(len(b), self.stop_ev)
                     if p["e"] >= 0 and p["s"] + p["d"] <= p["e"] and not self.stop_ev.is_set():
                         raise IOError("Girêdan qut bû.")
                     break
@@ -401,7 +504,7 @@ class Store:
             os.replace(tmp, self.f_list)
 
     def cfg(self):
-        d = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "parts": 24, "max_active": 3, "clipboard": True}
+        d = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "parts": 24, "max_active": 3, "clipboard": True, "by_kind": True, "notify": True}
         try:
             with open(self.f_cfg, encoding="utf-8") as f:
                 d.update(json.load(f))

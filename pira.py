@@ -86,16 +86,21 @@ class _H(BaseHTTPRequestHandler):
             self._send(400, {"ok": False, "error": str(e)})
 
 
-def start(cmd="show"):
+def start(cmd="show", url=""):
     """Serverê dest pê dike. Eger Daxînerek din jixwe vekirî be, False vedigerîne (û fermanê jê re dişîne)."""
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), _H)
     except OSError:
         try:
-            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/{cmd}", timeout=2).read()
+            if url:
+                urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/add", json.dumps({"url": url}).encode()), timeout=3).read()
+            else:
+                urllib.request.urlopen(f"http://127.0.0.1:{PORT}/{cmd}", timeout=2).read()
         except Exception:
             pass
         return False
+    if url:
+        inbox.put({"type": "add", "url": url})
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True, name="pira").start()
     return True

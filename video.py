@@ -93,6 +93,11 @@ def is_video(url):
     return False
 
 
+def is_page(url):
+    """Rûpeleke asayî ya van malperan (profîl, rûpela sereke…): ne pel e û ne jî vîdeo."""
+    return re.match(r"^((www|m|web|mbasic|vm|vt)\.)?(facebook|instagram|tiktok|youtube)\.com$", _host(url)) is not None and not is_video(url)
+
+
 def normal_url(url):
     """Lînkê amade dike. Vegere: (lînk, gelo playlist jî were vekirin)."""
     url = url.strip()
@@ -278,6 +283,8 @@ def _base(tools):
         c += ["--js-runtimes", "deno:" + tools["deno"]]
     if tools.get("ffmpeg"):
         c += ["--ffmpeg-location", os.path.dirname(tools["ffmpeg"])]
+    if motor.PROXY:
+        c += ["--proxy", motor.PROXY]
     return c
 
 
@@ -376,7 +383,7 @@ class VideoDownload(motor.Download):
         self.over = True
 
     def command(self, tools):
-        c = _base(tools) + ["--no-playlist", "--newline", "--progress", "--no-simulate", "--no-mtime", "-N", str(max(1, min(8, self.parts_n))),
+        c = _base(tools) + ["--no-playlist", "--newline", "--progress", "--no-simulate", "--no-mtime", "-N", "1" if motor.LIMIT.rate else str(max(1, min(8, self.parts_n))),
                             "--progress-template",
                             "download:DAX|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s",
                             "--print", "before_dl:DAXS|%(filesize,filesize_approx)s", "--print", "after_move:DAXF|%(filepath)j",
@@ -388,6 +395,8 @@ class VideoDownload(motor.Download):
             res = f"res:{self.quality}" if self.quality else "res"
             sort = f"vcodec:h264,{res},acodec:aac" if not is_youtube(self.url) else f"{res},fps,vcodec:h264,acodec:aac"
             c += ["-f", "bv*+ba/b", "-S", sort, "--merge-output-format", "mp4/mkv"]
+        if motor.LIMIT.rate:                           # ji destpêka vê vîdeoyê ve; guhertina paşê li ya din tê sepandin
+            c += ["--limit-rate", str(motor.LIMIT.rate)]
         if self.over:
             c.append("--force-overwrites")
         url, _, k = self.url.partition("#dax")
