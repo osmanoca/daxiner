@@ -38,8 +38,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p pak/Pevek pak/Portable
-          cp dist/Daxiner-Setup.exe zip/REBER.html pak/
-          cp dist/Daxiner.exe pak/Portable/
+          V=1.2.${{ github.run_number }}                # guhertoya tevahî di navê her exeyê de, da ku ji hev bên naskirin
+          cp dist/Daxiner-Setup.exe "dist/Daxiner-Setup-$V.exe"
+          cp "dist/Daxiner-Setup-$V.exe" pak/
+          sed "s/Daxiner-Setup\.exe/Daxiner-Setup-$V.exe/g" zip/REBER.html > pak/REBER.html
+          cp dist/Daxiner.exe "pak/Portable/Daxiner-$V.exe"
           cp -r peveka-chrome pak/Pevek/Chrome-Edge
           cp -r ff pak/Pevek/Firefox
           cp Daxiner-Firefox.zip pak/Pevek/Firefox-ji-bo-Mozilla.zip
@@ -47,7 +50,7 @@ jobs:
           find pak -type f
       - uses: actions/upload-artifact@v4
         with:
-          name: Daxiner-exe
+          name: Daxiner-1.2.${{ github.run_number }}
           path: pak/
       - name: Weşan (Releases)
         if: github.ref == 'refs/heads/main'   # ji şaxên din tenê exe ava dibe, nayê weşandin
@@ -57,5 +60,6 @@ jobs:
           name: Daxînera Mamoste 1.2
           files: |
             dist/Daxiner-Setup.exe
+            dist/Daxiner-Setup-1.2.${{ github.run_number }}.exe
             dist/Daxiner.exe
             Daxiner-Chrome.zip
