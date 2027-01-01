@@ -25,8 +25,8 @@ from ziman import L
 
 APP = f"Daxînera Mamoste {VER}"
 # beşa "Derbar": yên vala nayên nîşandan
-MAKER, SITE, EMAIL = "Ahmet Acar", "", ""
-SOURCE = "https://github.com/osmanoca/daxiner"
+MAKER, EMAIL = "Osman ASLANOĞLU", "aslanogluosman@gmail.com"
+SITE, WORKS = "https://www.osmanaslanoglu.com/", "https://www.osmanaslanoglu.com/xebaten-online/"
 # kesk, zer, spî, sor
 BG, CARD, INK, MUTED, ACC, GREEN, RED, LINE = "#fffdf4", "#ffffff", "#1c2b22", "#5f6d64", "#0b7a3b", "#0b7a3b", "#d21f2b", "#e3dfc8"
 DARK, YELLOW, PALE = "#075c2b", "#ffc61a", "#ffeca0"
@@ -1745,8 +1745,10 @@ class AboutDialog(Dialog):
         self.label(L('daxistina bilez'), fg=MUTED).pack(anchor="w", pady=(0, 10))
         f = tk.Frame(self, bg=CARD)
         f.pack(fill="x")
-        rows = [(L("Amade kir"), MAKER, None), (L("Malper"), re.sub(r"^https?://(www\.)?|/$", "", SITE), SITE),
-                (L("E-peyam"), EMAIL, "mailto:" + EMAIL), (L("Koda çavkaniyê"), re.sub(r"^https?://", "", SOURCE), SOURCE)]
+        def short(u):
+            return re.sub(r"^https?://|/$", "", u)
+        rows = [(L("Amade kir"), MAKER, None), (L("Malper"), short(SITE), SITE), (L("Xebatên online"), short(WORKS), WORKS),
+                (L("E-peyam"), EMAIL, "mailto:" + EMAIL)]
         for i, (k, v, link) in enumerate([r for r in rows if r[1]]):
             tk.Label(f, text=k, bg=CARD, fg=MUTED, anchor="w").grid(row=i, column=0, sticky="w", pady=3, padx=(0, 18))
             w = tk.Label(f, text=v, bg=CARD, fg=ACC if link else INK, anchor="w", cursor="hand2" if link else "")

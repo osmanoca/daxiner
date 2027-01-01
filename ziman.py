@@ -96,6 +96,7 @@ T = {
     'Li aliyê çepê «Geliştirici modu» (Developer mode) vebike.': ('Sol tarafta «Geliştirici modu»nu açın.', 'Turn on «Developer mode» on the left.'),
     'Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne.': ('«Paketlenmemiş… yükle» (Load unpacked) düğmesine tıklayın.', 'Click «Load unpacked».'),
     'Her tişt': ('Her şey', 'Everything'), 'Wêne': ('Resim', 'Image'), 'Belge': ('Belge', 'Document'), 'Zip û rar': ('Zip ve rar', 'Archive'),
+    'Xebatên online': ('Online çalışmalar', 'Online works'),
     '🌐  Malper': ('🌐  Web sitesi', '🌐  Website'),
     'Malperê daxe': ('Web sitesini indir', 'Download website'),
     'Lînka malperê': ('Web sitesinin bağlantısı', 'Website address'),
@@ -163,7 +164,6 @@ T = {
     'Guherto': ('Sürüm', 'Version'),
     'Malper': ('Web sitesi', 'Website'),
     'E-peyam': ('E-posta', 'Email'),
-    'Koda çavkaniyê': ('Kaynak kodu', 'Source code'),
     'Bigire': ('Kapat', 'Close'),
     # vîdeo
     'Vîdeo daxe': ('Video indir', 'Download videos'),
@@ -274,6 +274,7 @@ DIQ = {
     'Li aliyê çepê «Geliştirici modu» (Developer mode) vebike.': 'Hetê çepî de «Geliştirici modu» (Developer mode) ake.',
     'Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne.': '«Paketlenmemiş… yükle» (Load unpacked) bitikne.',
     'Her tişt': 'Her çî', 'Wêne': 'Resim', 'Belge': 'Belge', 'Zip û rar': 'Zip û rar', 'Deng': 'Veng', 'Vîdeo': 'Vîdeo', 'Tiştên din': 'Çîyê bînî', 'Rûpel': 'Pele', 'Cure': 'Tewir',
+    'Xebatên online': 'Xebatê onlîneyî',
     '🌐  Malper': '🌐  Sîte',
     'Malperê daxe': 'Sîteyî ronê',
     'Lînka malperê': 'Girêyê sîteyî',
@@ -340,7 +341,6 @@ DIQ = {
     'Guherto': 'Versîyon',
     'Malper': 'Keyepel',
     'E-peyam': 'E-posta',
-    'Koda çavkaniyê': 'Kodê çimeyî',
     'Bigire': 'Racne',
 }
 
@@ -420,6 +420,7 @@ CKB = {
     'Li aliyê çepê «Geliştirici modu» (Developer mode) vebike.': 'لە لای چەپ «Geliştirici modu» (Developer mode) چالاک بکە.',
     'Bişkoka «Paketlenmemiş… yükle» (Load unpacked) bitikîne.': 'کرتە لە «Paketlenmemiş… yükle» (Load unpacked) بکە.',
     'Her tişt': 'هەموو شتێک', 'Wêne': 'وێنە', 'Belge': 'بەڵگەنامە', 'Zip û rar': 'Zip و rar', 'Deng': 'دەنگ', 'Vîdeo': 'ڤیدیۆ', 'Tiştên din': 'شتەکانی تر', 'Rûpel': 'پەڕە', 'Cure': 'جۆر',
+    'Xebatên online': 'کارە ئۆنلاینەکان',
     '🌐  Malper': '🌐  ماڵپەڕ',
     'Malperê daxe': 'ماڵپەڕ دابگرە',
     'Lînka malperê': 'بەستەری ماڵپەڕ',
@@ -486,7 +487,6 @@ CKB = {
     'Guherto': 'وەشان',
     'Malper': 'ماڵپەڕ',
     'E-peyam': 'ئیمەیڵ',
-    'Koda çavkaniyê': 'کۆدی سەرچاوە',
     'Bigire': 'دایبخە',
 }
 
