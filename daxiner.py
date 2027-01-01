@@ -155,7 +155,7 @@ class App(tk.Tk):
         self.minsize(1076, 480)
         self.configure(bg=BG)
         try:
-            self.iconbitmap(os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "Daxiner.ico"))
+            self.iconbitmap(default=os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "Daxiner.ico"))
         except Exception:
             pass
         self.store = motor.Store(appdata())
