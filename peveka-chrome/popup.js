@@ -8,7 +8,7 @@ const WHY = {
   blocked: 'Ev rûpel nayê xwendin.',
 };
 const KINDS = ['all', 'images', 'docs', 'archives', 'audio', 'video', 'other'];
-const buttons = [$('dax'), ...KINDS.map($)];
+const buttons = [$('dax'), $('site'), ...KINDS.map($)];
 let up = false, web = false;
 const refresh = () => buttons.forEach(b => { b.disabled = !up || !web; });
 const say = t => { $('msg').textContent = t; $('msg').hidden = !t; };
@@ -30,6 +30,7 @@ chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
   refresh();
   if (!web) return;
   $('dax').hidden = !(await chrome.runtime.sendMessage({ type: 'isVideo', url }));
+  $('site').onclick = () => run({ type: 'site', url });
   $('dax').onclick = () => run({ type: 'page', url });
   for (const kind of KINDS) $(kind).onclick = () => run({ type: 'list', kind, tab: { id: tab.id, url, title: tab.title } });
 });

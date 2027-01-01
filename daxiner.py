@@ -15,6 +15,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
+import malper
 import motor
 import pira
 import video
@@ -249,7 +250,7 @@ class App(tk.Tk):
         lst.pack(fill="x", pady=(0, 6))
         flat = dict(relief="flat", bd=0, padx=8, pady=3, cursor="hand2", font=("Segoe UI", 9), bg=PALE, fg=INK, activebackground=YELLOW, activeforeground=INK)
         for txt, cmd in ((L("☑  Hemûyan hilbijêre"), self.select_all), (L("🧹  Lîsteyê paqij bike"), self.clear_list),
-                         (L("🔗  Gelek lînk"), lambda: BatchDialog(self)), (L("⏰  Demjimêr"), lambda: TimerDialog(self))):
+                         (L("🔗  Gelek lînk"), lambda: BatchDialog(self)), (L("🌐  Malper"), lambda: SiteDialog(self)), (L("⏰  Demjimêr"), lambda: TimerDialog(self))):
             tk.Button(lst, text=txt, command=cmd, **flat).pack(side="left", padx=(0, 6))
         self.b_lim = tk.Menubutton(lst, **flat)
         self.lim_menu = tk.Menu(self.b_lim, tearoff=0, font=("Segoe UI", 10), bg="white", fg=INK, activebackground=ACC, activeforeground="white", selectcolor=ACC)
@@ -259,13 +260,13 @@ class App(tk.Tk):
         self.b_lim.config(menu=self.lim_menu)
         self.b_lim.pack(side="left")
         self.set_limit(motor.LIMIT.rate, False)
-        self.e_find = ttk.Entry(lst, width=15)
+        self.e_find = ttk.Entry(lst, width=12)
         self.e_find.pack(side="right")
         self.e_find.bind("<KeyRelease>", lambda e: self._fill())
         self.e_find.bind("<Escape>", lambda e: (self.e_find.delete(0, "end"), self._fill()))
         tk.Label(lst, text="🔍", bg=BG, fg=MUTED).pack(side="right", padx=(6, 2))
         self.kinds = list(KINDS)
-        self.c_kind = ttk.Combobox(lst, values=[L(KINDS[k]) for k in self.kinds], state="readonly", width=11)
+        self.c_kind = ttk.Combobox(lst, values=[L(KINDS[k]) for k in self.kinds], state="readonly", width=9)
         self.c_kind.current(0)
         self.c_kind.pack(side="right")
         self.c_kind.bind("<<ComboboxSelected>>", lambda e: self._fill())
@@ -385,6 +386,8 @@ class App(tk.Tk):
         rews = L(d.status)
         if d.status == motor.TE_DAXISTIN:
             rews = f"{L(d.status)} · {d.active_parts()} {L('parçe')}"
+            if isinstance(d, malper.SiteDownload):
+                rews = f"{d.n_ok} {L('pel')} · {d.n_left} {L('li bendê')}"
         elif d.status == motor.XELETI and d.error:
             rews = f"{L(d.status)}: {ziman.err(d.error)}"
         tag = {motor.QEDIYA: "done", motor.XELETI: "err", motor.RAWESTIYAYI: "pause"}.get(d.status, "")
@@ -445,6 +448,9 @@ class App(tk.Tk):
                 elif m["type"] == "list":
                     self.bring_front()
                     ListDialog(self, m)
+                elif m["type"] == "site":
+                    self.bring_front()
+                    SiteDialog(self, m["url"])
                 elif m["type"] == "add":
                     extra = {"Referer": m.get("referer", ""), "Cookie": m.get("cookie", "")}
                     self.last_clip = m["url"]
@@ -605,7 +611,11 @@ class App(tk.Tk):
         self.d_title.config(text=d.name)
         info = f"{d.url}\n{d.path}   ·   {motor.fmt_size(d.done)} / {motor.fmt_size(d.size)}"
         if d.status == motor.TE_DAXISTIN:
-            info += f"   ·   {motor.fmt_size(d.speed)}{L('/ç')}   ·   {d.active_parts()} {L('parçe bi hev re')}"
+            info += f"   ·   {motor.fmt_size(d.speed)}{L('/ç')}"
+            if not isinstance(d, malper.SiteDownload):
+                info += f"   ·   {d.active_parts()} {L('parçe bi hev re')}"
+        if isinstance(d, malper.SiteDownload):
+            info += f"   ·   {d.n_ok} {L('pel')}" + (f"   ·   {d.n_bad} {L('bi ser neketin')}" if d.n_bad else "")
         if not d.ranges and d.status != motor.QEDIYA and d.parts:
             info += "   ·   " + L("⚠ Server parçekirinê qebûl nake: bi yek parçeyê tê daxistin û piştî rawestandinê ji serî dest pê dike.")
         self.d_info.config(text=info)
@@ -661,6 +671,18 @@ class App(tk.Tk):
             d.size, d.ranges, d.url = info["size"], info["ranges"], info["url"]
         d.on_change = self._changed
         d.status = motor.LI_BENDE if start else motor.RAWESTIYAYI
+        self.items.append(d)
+        self.tree.insert("", 0, iid=d.id, values=self._row(d)[0])
+        self.tree.selection_set(d.id)
+        self.dirty = True
+
+    def add_site(self, url, folder, mode, max_files):
+        path = motor.unique_path(os.path.join(folder, malper.folder_name(url, mode)))
+        taken, b, k = {os.path.normcase(d.path) for d in self.items}, path, 1
+        while os.path.normcase(path) in taken:
+            path, k = motor.unique_path(f"{b} ({k})"), k + 1
+        d = malper.SiteDownload(url, path, mode, max_files)
+        d.on_change = self._changed
         self.items.append(d)
         self.tree.insert("", 0, iid=d.id, values=self._row(d)[0])
         self.tree.selection_set(d.id)
@@ -724,14 +746,14 @@ class App(tk.Tk):
 
     def refresh_sel(self):
         s = self._sel()
-        if s and s[0].status not in (motor.TE_DAXISTIN, motor.QEDIYA):
+        if s and s[0].status not in (motor.TE_DAXISTIN, motor.QEDIYA) and not isinstance(s[0], malper.SiteDownload):
             RefreshDialog(self, s[0])
         elif s:
             messagebox.showinfo(APP, L("Pêşî daxistinê rawestîne. Pelê qediyayî lînka nû naxwaze."))
 
     def scan_sel(self):
         """Windows Defender li pelên hilbijartî dinihêre."""
-        files = [d.path for d in self._sel() if d.status == motor.QEDIYA and os.path.exists(d.path)]
+        files = [d.path for d in self._sel() if d.status == motor.QEDIYA and os.path.exists(d.path)]      # pel an peldank
         exe = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Windows Defender", "MpCmdRun.exe")
         if not files:
             return
@@ -772,7 +794,7 @@ class App(tk.Tk):
     def open_sel(self):
         s = self._sel()
         if s and s[0].status == motor.QEDIYA and os.path.exists(s[0].path):
-            open_path(s[0].path)
+            open_path(s[0].start_page() if isinstance(s[0], malper.SiteDownload) else s[0].path)
 
     def folder_sel(self):
         s = self._sel()
@@ -810,7 +832,7 @@ class App(tk.Tk):
             d.clean()
             try:
                 if dlg.result and d.status == motor.QEDIYA and os.path.exists(d.path):
-                    os.remove(d.path)
+                    d.remove_files() if isinstance(d, malper.SiteDownload) else os.remove(d.path)
             except Exception:
                 pass
             self.items.remove(d)
@@ -1460,6 +1482,61 @@ class BatchDialog(Dialog):
             open_video(app, "\n".join(vids))
         elif not files:
             messagebox.showinfo(APP, L(PAGE_MSG))
+
+
+class SiteDialog(Dialog):
+    """Malperê daxe (wek HTTrack): peldankek, rûpelek an hemû malper; peldankên malperê wek xwe dimînin."""
+
+    def __init__(self, app, url=""):
+        super().__init__(app, L("Malperê daxe"))
+        clip = app._clip()
+        self.label(L("Lînka malperê")).grid(row=0, column=0, columnspan=3, sticky="w")
+        self.e_url = ttk.Entry(self, width=74)
+        self.e_url.grid(row=1, column=0, columnspan=3, sticky="we", pady=(2, 10))
+        self.e_url.insert(0, url or (clip if re.match(r"^https?://\S+$", clip) else ""))
+        self.v = tk.StringVar(value=app.cfg.get("site_mode", malper.PAGE))
+        for r, (k, t, h) in enumerate(((malper.FOLDER, "Hemû pelên di vê peldankê de daxe", "Pelên di peldanka lînkê de û di binpeldankên wê de."),
+                                       (malper.PAGE, "Vê rûpelê qeyd bike", "Tenê ev rûpel, bi wêne û xuyanga xwe."),
+                                       (malper.SITE, "Hemû malperê bi her tiştî qeyd bike", "Hemû rûpel, wêne û pel. Ji bo malperên mezin dem û cih dixwaze."))):
+            tk.Radiobutton(self, text=L(t), value=k, variable=self.v, bg=CARD, activebackground=CARD, font=("Segoe UI Semibold", 10)).grid(row=2 + 2 * r, column=0, columnspan=3, sticky="w")
+            self.label(L(h), fg=MUTED).grid(row=3 + 2 * r, column=0, columnspan=3, sticky="w", padx=(24, 0), pady=(0, 6))
+        self.label(L("Peldank")).grid(row=8, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        self.e_dir = ttk.Entry(self, width=62)
+        self.e_dir.grid(row=9, column=0, columnspan=2, sticky="we", pady=(2, 8))
+        self.e_dir.insert(0, app.cfg["folder"])
+        ttk.Button(self, text="…", width=4, command=self.pick).grid(row=9, column=2, sticky="e", padx=(6, 0), pady=(2, 8))
+        f = tk.Frame(self, bg=CARD)
+        f.grid(row=10, column=0, columnspan=3, sticky="w")
+        tk.Label(f, text=L("Herî zêde çend pel"), bg=CARD, fg=INK).pack(side="left")
+        self.sp = ttk.Spinbox(f, from_=1, to=200000, increment=1000, width=8)
+        self.sp.set(malper.MAX_FILES)
+        self.sp.pack(side="left", padx=8)
+        self.i_lbl = self.label(L("Peldankên malperê wek xwe dimînin û kopî bê înternet jî vedibe."), fg=MUTED)
+        self.i_lbl.grid(row=11, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        b = tk.Frame(self, bg=CARD)
+        b.grid(row=12, column=0, columnspan=3, sticky="e", pady=(12, 0))
+        ttk.Button(b, text=L("Betal"), style="Tool.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
+        ttk.Button(b, text=L("⬇  Daxe"), style="Acc.TButton", command=self.ok).pack(side="right")
+        self.bind("<Return>", lambda e: self.ok())
+        self.center()
+
+    pick = AddDialog.pick
+
+    def ok(self):
+        url = self.e_url.get().strip()
+        if url and "://" not in url:
+            url = "https://" + url
+        if not malper.canon(url):
+            self.i_lbl.config(text="⚠ " + L("Lînkeke rast binivîse (bi http:// an https:// dest pê dike)."), fg=RED)
+            return
+        try:
+            n = max(1, int(self.sp.get()))
+        except ValueError:
+            n = malper.MAX_FILES
+        self.app.cfg["site_mode"] = self.v.get()
+        self.app.store.save_cfg(self.app.cfg)
+        self.app.add_site(url, self.e_dir.get().strip() or self.app.cfg["folder"], self.v.get(), n)
+        self.destroy()
 
 
 class TimerDialog(Dialog):

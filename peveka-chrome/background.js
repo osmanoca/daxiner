@@ -66,6 +66,17 @@ function isVideo(url) {
   return false;
 }
 
+// "Malperê daxe…": Daxîner dipirse: peldank, rûpel an hemû malper (bê cookie)
+async function sendSite(url) {
+  if (!(await alive())) { flag('!', '#c62828', 'Pêşî Daxînera Mamoste veke.'); return 'closed'; }
+  try {
+    const r = await fetch(API + '/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, site: true }) });
+    if (r.ok) { flag('✓', '#2e7d32', 'Hate şandin Daxînera Mamoste', 3000); return 'ok'; }
+  } catch (e) { /* li jêr */ }
+  flag('!', '#c62828', 'Nehat şandin. Daxînera Mamoste nû bike.');
+  return 'old';
+}
+
 async function sendPage(url, referrer) {
   if (!(await alive())) { flag('!', '#c62828', 'Pêşî Daxînera Mamoste veke.'); return 'closed'; }
   try {
@@ -178,11 +189,14 @@ chrome.runtime.onInstalled.addListener(() => {
     add({ id: 'sep1', type: 'separator', contexts: here });
     add({ id: 'sep2', type: 'separator', contexts: ['page', 'frame', 'selection'], documentUrlPatterns: video });
     for (const [k, title] of KINDS) add({ id: 'all-' + k, title, contexts: ['page', 'frame', 'selection', ...here] });
+    add({ id: 'sep3', type: 'separator', contexts: ['page', 'frame', 'selection', ...here] });
+    add({ id: 'site', title: '🌐 Malperê daxe…', contexts: ['page', 'frame', 'selection', ...here] });
   });
 });
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId.startsWith('all-')) { await sendAll(info.menuItemId.slice(4), tab); return; }
   const page = (tab && tab.url) || info.pageUrl || '';
+  if (info.menuItemId === 'site') { await sendSite(page); return; }
   let url = info.menuItemId === 'dax-page' ? page : (info.linkUrl || info.srcUrl || '');
   if (!info.linkUrl && isVideo(page) && info.mediaType !== 'image') url = page;     // vîdeoya YouTubeyê "blob:" e: rûpelê bişîne
   if (!/^https?:\/\//i.test(url)) return;
@@ -194,6 +208,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (m.type === 'isVideo') { reply(isVideo(m.url)); return false; }
   if (m.type === 'list') { sendAll(m.kind, m.tab).then(reply); return true; }
+  if (m.type === 'site') { sendSite(m.url).then(reply); return true; }
   if (m.type === 'page') { sendPage(m.url, m.url).then(reply); return true; }
   return false;
 });

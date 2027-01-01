@@ -17,6 +17,8 @@ import urllib.parse
 import urllib.request
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 Daxiner/1.0"
+UA_OWN = "Mozilla/5.0 (compatible; Daxiner/1.2)"       # hin server UA ya jorîn (Chrome ya kevn) red dikin
+OWN_HOSTS = set()
 CHUNK = 64 * 1024
 MIN_SPLIT = 1024 * 1024          # parçeyek ji 1 MB biçûktir dîsa nayê parvekirin
 RETRIES = 8
@@ -118,13 +120,30 @@ def unhide(extra):
 
 
 def _req(url, headers=None, method="GET", extra=None):
-    h = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "identity"}
+    h = {"User-Agent": UA_OWN if urllib.parse.urlparse(url).netloc in OWN_HOSTS else UA, "Accept": "*/*", "Accept-Encoding": "identity"}
     if extra:
         own = extra.get("_auth") == urllib.parse.urlparse(url).netloc
         h.update({k: v for k, v in extra.items() if v and k != "_auth" and (k != "Authorization" or own)})
     if headers:
         h.update(headers)
     return urllib.request.Request(url, headers=h, method=method)
+
+
+def _open(url, headers=None, extra=None, timeout=30):
+    """urlopen; eger server bi 403 red bike, carekê bi navê rast ê Daxînerê dîsa dipirse."""
+    try:
+        return urllib.request.urlopen(_req(url, headers, extra=extra), timeout=timeout)
+    except urllib.error.HTTPError as e:
+        host = urllib.parse.urlparse(e.geturl() or url).netloc
+        if e.code != 403 or host in OWN_HOSTS:
+            raise
+        mine = {host, urllib.parse.urlparse(url).netloc} - OWN_HOSTS
+        OWN_HOSTS.update(mine)
+        try:
+            return urllib.request.urlopen(_req(url, headers, extra=extra), timeout=timeout)
+        except Exception:
+            OWN_HOSTS.difference_update(mine)
+            raise e
 
 
 def _name_from(url, resp):
@@ -148,7 +167,7 @@ def safe_name(n):
 def probe(url, timeout=20, extra=None):
     """Agahiyên pelê: navê, mezinahî, gelo Range qebûl dike, navnîşana dawî (piştî redirect)."""
     try:
-        r = urllib.request.urlopen(_req(url, {"Range": "bytes=0-0"}, extra=extra), timeout=timeout)
+        r = _open(url, {"Range": "bytes=0-0"}, extra, timeout)
     except urllib.error.HTTPError as e:
         if e.code in (416, 405, 403, 501):                 # hin server Range-0 qebûl nakin: bê Range biceribîne
             r = urllib.request.urlopen(_req(url, extra=extra), timeout=timeout)
@@ -231,6 +250,9 @@ class Download:
         if d.get("cure") == "video":
             import video
             return video.VideoDownload.from_dict(d)
+        if d.get("cure") == "malper":
+            import malper
+            return malper.SiteDownload.from_dict(d)
         st = d.get("status", LI_BENDE)
         if st == TE_DAXISTIN:
             st = RAWESTIYAYI          # bername hatibû girtin
@@ -407,7 +429,7 @@ class Download:
                 if self.ranges:
                     hdr["Range"] = f"bytes={pos}-{p['e']}" if p["e"] >= 0 else f"bytes={pos}-"
                 try:
-                    with urllib.request.urlopen(_req(self.url, hdr, extra=self.extra), timeout=30) as r, open(self.path + ".part", "r+b") as f:
+                    with _open(self.url, hdr, self.extra) as r, open(self.path + ".part", "r+b") as f:
                         if self.ranges and r.status != 206:
                             raise IOError("Server parçe (Range) êdî qebûl nake.")
                         f.seek(pos)

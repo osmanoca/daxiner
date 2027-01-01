@@ -79,6 +79,9 @@ class _H(BaseHTTPRequestHandler):
             url = str(d.get("url", ""))
             if not url.startswith(("http://", "https://")):
                 return self._send(400, {"ok": False, "error": "url"})
+            if d.get("site"):                     # "Malperê daxe…" di menuya gerokê de
+                inbox.put({"type": "site", "url": url})
+                return self._send(200, {"ok": True})
             inbox.put({"type": "add", "url": url, "name": str(d.get("filename") or ""), "size": int(d.get("size") or -1),
                        "referer": str(d.get("referrer") or ""), "cookie": str(d.get("cookie") or ""), "ask": bool(d.get("ask", True))})
             self._send(200, {"ok": True})
