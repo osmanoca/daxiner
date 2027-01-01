@@ -18,6 +18,7 @@ from tkinter import filedialog, messagebox, ttk
 import malper
 import motor
 import pira
+import taybeti
 import video
 import ziman
 from guherto import VER
@@ -918,7 +919,9 @@ class Dialog(tk.Toplevel):
         self.update_idletasks()
         x = self.app.winfo_rootx() + (self.app.winfo_width() - self.winfo_width()) // 2
         y = self.app.winfo_rooty() + (self.app.winfo_height() - self.winfo_height()) // 3
-        self.geometry(f"+{max(0, x)}+{max(0, y)}")
+        l, t, r, b = work_area(self)             # bila bişkokên jêr li ekranên biçûk nekevin derveyî ekranê
+        x, y = min(x, r - self.winfo_width() - 16), min(y, b - self.winfo_height() - 40)
+        self.geometry(f"+{max(l, x)}+{max(t, y)}")
         self.grab_set()
         self.focus_force()
 
@@ -1755,7 +1758,22 @@ class AboutDialog(Dialog):
             w.grid(row=i, column=1, sticky="w", pady=3)
             if link:
                 w.bind("<Button-1>", lambda e, u=link: webbrowser.open(u))
-        ttk.Button(self, text=L("Bigire"), style="Acc.TButton", command=self.destroy).pack(anchor="e", pady=(14, 0))
+        self.label(L("Daxîner çi dike"), font=("Segoe UI Semibold", 11)).pack(anchor="w", pady=(14, 4))
+        box = tk.Frame(self, bg=LINE, padx=1, pady=1)
+        box.pack(fill="both", expand=True)
+        t = tk.Text(box, width=78, height=13, wrap="word", font=("Segoe UI", 10), bg=BG, fg=INK, relief="flat", bd=0, padx=12, pady=8, cursor="arrow", takefocus=0)
+        sb = ttk.Scrollbar(box, orient="vertical", command=t.yview)
+        t.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        t.pack(side="left", fill="both", expand=True)
+        rtl = ziman.lang == "ckb"
+        t.tag_configure("r", lmargin2=0 if rtl else 26, spacing3=5, justify="right" if rtl else "left", tabs=(26,))
+        t.tag_configure("n", foreground=ACC, font=("Segoe UI Semibold", 10))
+        for i, x in enumerate(taybeti.rows(ziman.lang), 1):
+            t.insert("end", *((x + "\n", ("r",)) if rtl else (f"{i}.", ("r", "n"), "\t" + x + "\n", ("r",))))
+        t.delete("end-1c")
+        t.configure(state="disabled")
+        ttk.Button(self, text=L("Bigire"), style="Acc.TButton", command=self.destroy).pack(anchor="e", pady=(12, 0))
         self.center()
 
 
