@@ -11,7 +11,7 @@ Bernameya daxistinê ya bilez ji bo Windowsê, bi Kurmancî — wek IDM.
 - **Pelên rûpelekê bi carekê**: li rûpelê bişkoka rastê → Daxînera Mamoste → her tişt, wêne, belge, zip û rar, deng, vîdeo an tiştên din; di Daxînerê de hilbijêre û daxe.
 - **Malperê daxe** (wek HTTrack): hemû pelên peldankekê, tenê rûpelek, an hemû malper. Peldank wek xwe dimînin û kopî bê înternet jî vedibe.
 - **Li kêleka saetê dimîne**: gava pace tê girtin, daxistin didomin; derketin: bişkoka rastê li ser nîşanê → Derkeve.
-- **Sînorê lezê, demjimêr** (destpêk, rawestan, piştî qedandinê girtina komputerê), **peldank li gorî cureyê**, gelek lînk bi carekê (`wene[01-20].jpg`), nûkirina lînka kevnbûyî, têketina malperê, proxy, kontrola antivîrusê.
+- **Sînorê lezê, demjimêr** (destpêk, rawestan, piştî qedandinê girtina komputerê), peldank li gorî cureyê (di Mîhengê de), gelek lînk bi carekê (`wene[01-20].jpg`), nûkirina lînka kevnbûyî, têketina malperê, proxy, kontrola antivîrusê.
 - **Pêveka Chrome**: gava tu di Chrome de li daxistinekê bitikînî, Daxînera Mamoste wê digire.
 - Ziman: **Kurmancî · Zazakî · Soranî · Türkçe · English**.
 - **Daxiner-Setup.exe**: bername û pêveka Chrome bi hev re saz dike.

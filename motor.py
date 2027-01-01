@@ -526,7 +526,7 @@ class Store:
             os.replace(tmp, self.f_list)
 
     def cfg(self):
-        d = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "parts": 24, "max_active": 3, "clipboard": True, "by_kind": True, "notify": True}
+        d = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "parts": 24, "max_active": 3, "clipboard": True, "by_kind": False, "notify": True}
         try:
             with open(self.f_cfg, encoding="utf-8") as f:
                 d.update(json.load(f))
@@ -536,6 +536,8 @@ class Store:
             if d.get("parts") == 8:
                 d["parts"] = 24
             d["cfg_ver"] = 2
+        if d["cfg_ver"] < 3:                 # daxistin rasterast diçin Downloads; dabeşkirin tenê bi daxwaza bikarhêner
+            d["by_kind"], d["cfg_ver"] = False, 3
         return d
 
     def save_cfg(self, d):

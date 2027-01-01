@@ -425,7 +425,7 @@ class App(tk.Tk):
 
     def auto_folder(self, folder, name):
         """Peldanka bingehîn -> peldanka cureyê (Deng, Vîdeo…). Peldanka ku bikarhêner bi xwe hilbijartiye nayê guhertin."""
-        if not self.cfg.get("by_kind", True) or os.path.normcase(os.path.normpath(folder)) != os.path.normcase(os.path.normpath(self.cfg["folder"])):
+        if not self.cfg.get("by_kind", False) or os.path.normcase(os.path.normpath(folder)) != os.path.normcase(os.path.normpath(self.cfg["folder"])):
             return folder
         return os.path.join(folder, L(KINDS[kind_of(name)]))
 
@@ -1785,7 +1785,7 @@ class SettingsDialog(Dialog):
         self.v_auto = tk.BooleanVar(value=autostart_get())
         tk.Checkbutton(self, text=L("Bi Windowsê re dest pê bike"), variable=self.v_auto, bg=CARD, activebackground=CARD,
                        state=("normal" if sys.platform.startswith("win") else "disabled")).grid(row=6, column=0, columnspan=2, sticky="w")
-        self.v_kind, self.v_note = tk.BooleanVar(value=c.get("by_kind", True)), tk.BooleanVar(value=c.get("notify", True))
+        self.v_kind, self.v_note = tk.BooleanVar(value=c.get("by_kind", False)), tk.BooleanVar(value=c.get("notify", True))
         tk.Checkbutton(self, text=L("Pelan li gorî cureyê bixe peldankan (Deng, Vîdeo, Belge…)"), variable=self.v_kind, bg=CARD,
                        activebackground=CARD).grid(row=7, column=0, columnspan=2, sticky="w")
         tk.Checkbutton(self, text=L("Gava daxistin qediya, li kêleka saetê agahdar bike"), variable=self.v_note, bg=CARD,
